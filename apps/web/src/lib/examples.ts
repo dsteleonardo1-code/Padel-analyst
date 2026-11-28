@@ -1,6 +1,6 @@
 import { buildGalanErrorSheet } from "./galan-errori";
 import { buildGalanSheet } from "./galan";
-import { buildNavarroSet } from "./navarro-set";
+import { buildNavarroFull, buildNavarroSet } from "./navarro-set";
 import { uid } from "./format";
 import { EXAMPLE_OBSERVATION } from "./types";
 import type {
@@ -545,10 +545,11 @@ export function buildExampleData(): { players: Player[]; matches: Match[]; ralli
   const galan = buildGalanSheet();
   const galanErrori = buildGalanErrorSheet();
   const navarro = buildNavarroSet();
+  const full = buildNavarroFull();
   return {
     players: [...examplePlayers, galan.player, navarro.player],
-    matches: [...built.map((item) => item.match), galan.match, galanErrori.match, navarro.match],
-    rallies: [...built.flatMap((item) => item.rallies), ...galan.rallies, ...galanErrori.rallies, ...navarro.rallies],
-    shots: [...built.flatMap((item) => item.shots), ...galan.shots, ...galanErrori.shots, ...navarro.shots],
+    matches: [...built.map((item) => item.match), galan.match, galanErrori.match, navarro.match, full.match],
+    rallies: [...built.flatMap((item) => item.rallies), ...galan.rallies, ...galanErrori.rallies, ...navarro.rallies, ...full.rallies],
+    shots: [...built.flatMap((item) => item.shots), ...galan.shots, ...galanErrori.shots, ...navarro.shots, ...full.shots],
   };
 }

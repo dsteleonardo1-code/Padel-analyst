@@ -128,7 +128,7 @@ describe("corrections and deltas", () => {
 
   it("keeps example sheets off the profile until saved", () => {
     const data = buildExampleData();
-    const onProfile = new Set(["m-galan", "m-galan-errori", "m-navarro-set"]);
+    const onProfile = new Set(["m-galan", "m-galan-errori", "m-navarro-set", "m-navarro-match"]);
     expect(data.matches.filter((match) => !onProfile.has(match.id)).every((match) => !isOnProfile(match))).toBe(true);
     expect(isOnProfile(data.matches.find((match) => match.id === "m-galan")!)).toBe(true);
     expect(isOnProfile(data.matches.find((match) => match.id === "m-galan-errori")!)).toBe(true);
@@ -141,7 +141,7 @@ describe("corrections and deltas", () => {
     expect(gifted(4, 4).line).toBe("8 errori = 8 punti = 2 game regalati");
     expect(gifted(2, 1).line).toContain("meno di 1 game");
     const data = buildExampleData();
-    for (const match of data.matches.filter((item) => item.id !== "m-galan" && item.id !== "m-navarro-set")) {
+    for (const match of data.matches.filter((item) => item.id !== "m-galan" && item.id !== "m-navarro-set" && item.id !== "m-navarro-match")) {
       const summary = summarize(playerShots(data.shots, match.focusPlayerId, match.id));
       expect(summary.unforced + summary.forced + summary.winners).toBeGreaterThan(0);
       expect(match.example).toBe(true);

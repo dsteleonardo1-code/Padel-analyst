@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { formatTime } from "@/lib/format";
-import { areaPath, intensityCurve } from "@/lib/intensity";
+import { waveformBars, type WaveBar } from "@/lib/intensity";
 import type { IntensityPoint } from "@/lib/sampleVideo";
 import type { Shot } from "@/lib/types";
 
@@ -19,30 +19,52 @@ export function ReplayBar({
   shots: Shot[];
   duration: number;
 }) {
-  const clipId = useId().replace(/:/g, "");
   const trackRef = useRef<HTMLDivElement>(null);
-  const clipRef = useRef<SVGRectElement>(null);
+  const colsRef = useRef<HTMLDivElement>(null);
   const fillRef = useRef<HTMLDivElement>(null);
   const knobRef = useRef<HTMLDivElement>(null);
-  const cursorRef = useRef<HTMLDivElement>(null);
   const thumbRef = useRef<HTMLCanvasElement>(null);
   const previewRef = useRef<HTMLVideoElement>(null);
   const dragRef = useRef(false);
   const span = duration > 0.4 ? duration : 1;
-  const curve = useMemo(
-    () => intensityCurve(points, shots.map((shot) => ({ tImpact: shot.tImpact, type: shot.type, outcome: shot.outcome })), span),
+  const columns = useMemo(
+    () => waveformBars(points, shots.map((shot) => ({ tImpact: shot.tImpact, type: shot.type, outcome: shot.outcome })), span, 48),
     [points, shots, span],
   );
-  const path = useMemo(() => areaPath(curve.samples, span), [curve.samples, span]);
+  const peaks = useMemo(() => {
+    const found = columns.filter((bar, index) => {
+      if (!bar.known || bar.e < 0.62) return false;
+      const left = columns[index - 1]?.e ?? -1;
+      const right = columns[index + 1]?.e ?? -1;
+      return bar.e >= left && bar.e >= right;
+    });
+    found.sort((a, b) => b.e - a.e);
+    const picked: WaveBar[] = [];
+    for (const bar of found) {
+      if (picked.some((item) => Math.abs(item.t - bar.t) < span * 0.06)) continue;
+      picked.push(bar);
+      if (picked.length === 5) break;
+    }
+    return picked.sort((a, b) => a.t - b.t);
+  }, [columns, span]);
   const [hover, setHover] = useState<{ ratio: number; time: number } | null>(null);
   const [lifted, setLifted] = useState(false);
-  const nearPeak = hover != null && curve.peaks.some((peak) => Math.abs(peak.t - hover.time) < span * 0.035);
+  const nearPeak = hover != null && peaks.some((peak) => Math.abs(peak.t - hover.time) < span * 0.04);
 
   useEffect(() => {
     let frame = 0;
     const paint = (time: number) => {
       const ratio = Math.min(1, Math.max(0, time / span));
-      if (clipRef.current) clipRef.current.setAttribute("width", String(ratio * 1000));
+      const root = colsRef.current;
+      if (root) {
+        const nodes = root.children;
+        for (let index = 0; index < nodes.length; index += 1) {
+          const node = nodes[index] as HTMLElement;
+          if (node.dataset.peak === "1") continue;
+          const at = Number(node.dataset.t);
+          node.style.background = at <= time ? "#d6ff3f" : "rgba(255,255,255,0.5)";
+        }
+      }
       if (fillRef.current) fillRef.current.style.transform = `scaleX(${ratio})`;
       if (knobRef.current) knobRef.current.style.left = `${ratio * 100}%`;
     };
@@ -52,7 +74,7 @@ export function ReplayBar({
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [span, videoRef]);
+  }, [span, videoRef, columns]);
 
   function timeAt(clientX: number) {
     const rect = trackRef.current?.getBoundingClientRect();
@@ -69,8 +91,7 @@ export function ReplayBar({
 
   function showThumb(time: number) {
     const preview = previewRef.current;
-    if (!preview || preview.readyState < 1) return;
-    if (preview.seeking) return;
+    if (!preview || preview.readyState < 1 || preview.seeking) return;
     preview.currentTime = Math.min(Math.max(0, time), Number.isFinite(preview.duration) ? preview.duration : span);
   }
 
@@ -78,10 +99,17 @@ export function ReplayBar({
     const next = timeAt(clientX);
     setHover(next);
     setLifted(true);
-    if (cursorRef.current) cursorRef.current.style.left = `${next.ratio * 100}%`;
     if (scrub) {
       seek(next.time);
-      if (clipRef.current) clipRef.current.setAttribute("width", String(next.ratio * 1000));
+      const root = colsRef.current;
+      if (root) {
+        const nodes = root.children;
+        for (let index = 0; index < nodes.length; index += 1) {
+          const node = nodes[index] as HTMLElement;
+          if (node.dataset.peak === "1") continue;
+          node.style.background = Number(node.dataset.t) <= next.time ? "#d6ff3f" : "rgba(255,255,255,0.5)";
+        }
+      }
       if (fillRef.current) fillRef.current.style.transform = `scaleX(${next.ratio})`;
       if (knobRef.current) knobRef.current.style.left = `${next.ratio * 100}%`;
     }
@@ -108,7 +136,7 @@ export function ReplayBar({
       )}
       <div
         ref={trackRef}
-        className="relative touch-none select-none"
+        className="relative touch-none select-none rounded-2xl bg-[#04110e] px-1.5 pb-2 pt-1.5"
         aria-label="Posizione nel video"
         onPointerDown={(event) => {
           if ((event.target as HTMLElement).dataset.peak === "1") return;
@@ -131,49 +159,43 @@ export function ReplayBar({
         }}
       >
         {hover && (
-          <div
-            className="pointer-events-none absolute bottom-full z-30 mb-2 w-[9.5rem] -translate-x-1/2"
-            style={{ left: `${hover.ratio * 100}%` }}
-          >
+          <div className="pointer-events-none absolute bottom-full z-30 mb-2 w-[9.5rem] -translate-x-1/2" style={{ left: `${hover.ratio * 100}%` }}>
             <canvas ref={thumbRef} width={168} height={94} className="aspect-video w-full rounded-xl bg-black shadow-lg" />
             <p className="mt-1 text-center font-display text-sm font-bold tabular-nums">{formatTime(hover.time)}</p>
             {nearPeak && <p className="text-center text-[11px] font-semibold text-lime">Momento intenso</p>}
           </div>
         )}
-        <div className={`relative transition-[height] duration-200 ease-out ${lifted ? "h-20" : "h-12"}`}>
-          <svg viewBox="0 0 1000 100" preserveAspectRatio="none" className="h-full w-full overflow-visible">
-            <defs>
-              <clipPath id={clipId}>
-                <rect ref={clipRef} x="0" y="0" width="0" height="100" />
-              </clipPath>
-            </defs>
-            <path d={path} fill="rgba(244,239,228,0.22)" />
-            <path d={path} fill="#d6ff3f" clipPath={`url(#${clipId})`} />
-          </svg>
-          <div ref={cursorRef} className={`pointer-events-none absolute bottom-0 top-0 w-px bg-white/80 ${hover ? "opacity-100" : "opacity-0"}`} />
-          {curve.peaks.map((peak) => (
-            <button
-              key={peak.t}
-              type="button"
-              data-peak="1"
-              aria-label={`Momento saliente ${formatTime(peak.t)}`}
-              className="absolute z-20 h-3.5 w-3.5 -translate-x-1/2 rounded-full border border-ink bg-lime shadow-[0_0_0_3px_rgba(214,255,63,0.25)]"
-              style={{ left: `${(peak.t / span) * 100}%`, bottom: `${peak.y * 100}%` }}
-              onPointerDown={(event) => event.stopPropagation()}
-              onClick={(event) => {
-                event.stopPropagation();
-                seek(peak.t);
+        <div ref={colsRef} className="flex items-end gap-[2px] transition-[height] duration-200 ease-out" style={{ height: lifted ? 76 : 48 }}>
+          {columns.map((bar) => (
+            <div
+              key={bar.t}
+              data-t={bar.t}
+              className="min-w-0 flex-1 rounded-t-sm"
+              style={{
+                height: `${bar.known ? 34 + bar.e * 66 : 28}%`,
+                background: "rgba(255,255,255,0.5)",
               }}
             />
           ))}
         </div>
-        <div className="relative -mt-px h-1.5 rounded-full bg-white/20">
-          <div ref={fillRef} className="h-full w-full origin-left rounded-full bg-lime" style={{ transform: "scaleX(0)" }} />
-          <div
-            ref={knobRef}
-            className="pointer-events-none absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow"
-            style={{ left: "0%" }}
+        {peaks.map((peak) => (
+          <button
+            key={peak.t}
+            type="button"
+            data-peak="1"
+            aria-label={`Momento saliente ${formatTime(peak.t)}`}
+            className="absolute z-20 h-3 w-3 -translate-x-1/2 rounded-full border border-ink bg-lime"
+            style={{ left: `${(peak.t / span) * 100}%`, top: 2 }}
+            onPointerDown={(event) => event.stopPropagation()}
+            onClick={(event) => {
+              event.stopPropagation();
+              seek(peak.t);
+            }}
           />
+        ))}
+        <div className="relative mt-1 h-1.5 rounded-full bg-white/25">
+          <div ref={fillRef} className="h-full w-full origin-left rounded-full bg-lime" style={{ transform: "scaleX(0)" }} />
+          <div ref={knobRef} className="pointer-events-none absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow" style={{ left: "0%" }} />
         </div>
       </div>
     </div>

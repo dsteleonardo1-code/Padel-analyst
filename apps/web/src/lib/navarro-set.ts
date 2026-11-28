@@ -51,3 +51,32 @@ export function buildNavarroSet(): { player: Player; match: Match; rallies: Rall
 
   return { player, match, rallies: [], shots: [] };
 }
+
+/** Full 62-minute broadcast. Same file as the Dailymotion upload, not only set 1. */
+export function buildNavarroFull(): { match: Match; rallies: Rally[]; shots: Shot[] } {
+  const match: Match = {
+    id: "m-navarro-match",
+    sport: "padel",
+    date: "2014-01-01",
+    place: "Lisboa Open",
+    format: "Partita intera",
+    score: "Diretta intera",
+    opponents: "Company / Escalante",
+    partner: "Adrián Allemandi",
+    videoUrl: "/demo/lisboa-full.mp4",
+    status: "ready",
+    ownerId: "local",
+    focusPlayerId: "p-navarro",
+    side: "right",
+    example: true,
+    saved: true,
+    source: "browser_heuristic",
+    durationSec: 3736,
+    confidenceNote:
+      "ESEMPIO. Intensità misurata sul video (differenza tra fotogrammi, solo quando si vede il campo). Nessun colpo pre-segnato.",
+    observation: { court: true, ball: false, pose: false, position: false },
+    unclassifiedSegments: [],
+    limitNote: `World Padel Tour, Lisboa Open, Company/Escalante contro Allemandi/Navarro. Video intero della diretta Dailymotion x273mqn, 62 minuti. Fonte: ${SOURCE}. L'intensità è il movimento reale sul campo largo: prima del via e fuori campo vale zero. I picchi più alti non sono tutti scambi lunghi: a occhio, su 5, 2 sembrano un punto in gioco e 3 sono pause o posizioni di attesa.`,
+  };
+  return { match, rallies: [], shots: [] };
+}

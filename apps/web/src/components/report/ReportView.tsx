@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { buildAdvice } from "@/lib/advice";
 import { buildTaggedShot, matchRating, placeZone, previousSheet, sheetDelta, shotName, summarizeMatch, topPriorities } from "@/lib/analyst";
 import { summarizeTrack } from "@/lib/physical";
+import { motionForMatch } from "@/lib/navarro-motion";
 import { sampleVideo } from "@/lib/sampleVideo";
 import { demoVideo } from "@/lib/demo";
 import { downloadText, shotsToCsv } from "@/lib/csv";
@@ -86,6 +87,7 @@ export function ReportView({
   const [editing, setEditing] = useState<Shot | null>(null);
   const [notice, setNotice] = useState("");
   const [clock, setClock] = useState(0);
+  const measured = useMemo(() => motionForMatch(match.id), [match.id]);
   const [tapMode, setTapMode] = useState<"corners" | "player" | null>(null);
   const [corners, setCorners] = useState(calibration?.corners ?? []);
   const [busy, setBusy] = useState(false);
@@ -244,11 +246,11 @@ export function ReportView({
         onNext={() => stepRally(1)}
         tapLabel={tapMode === "corners" ? `Angolo ${corners.length + 1} di 4` : tapMode === "player" ? "Tocca il giocatore" : null}
         onTap={tapMode ? onFrameTap : undefined}
-        points={strip?.points ?? []}
+        points={strip?.points?.length ? strip.points : measured}
       />
       <ShotTimeline shots={mine} duration={match.durationSec} time={clock} onSeek={jump} />
       <HeatStrip
-        points={strip?.points ?? []}
+        points={strip?.points?.length ? strip.points : measured}
         shots={mine}
         duration={match.durationSec}
         time={clock}

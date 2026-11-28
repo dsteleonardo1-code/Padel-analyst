@@ -76,7 +76,7 @@ export function buildNavarroFull(): { match: Match; rallies: Rally[]; shots: Sho
       "ESEMPIO. Intensità misurata sul video (differenza tra fotogrammi, solo quando si vede il campo). Nessun colpo pre-segnato.",
     observation: { court: true, ball: false, pose: false, position: false },
     unclassifiedSegments: [],
-    limitNote: `World Padel Tour, Lisboa Open, Company/Escalante contro Allemandi/Navarro. Video intero della diretta Dailymotion x273mqn, 62 minuti. Fonte: ${SOURCE}. L'intensità è il movimento reale sul campo largo: prima del via e fuori campo vale zero. I picchi più alti non sono tutti scambi lunghi: a occhio, su 5, 2 sembrano un punto in gioco e 3 sono pause o posizioni di attesa.`,
+    limitNote: `World Padel Tour, Lisboa Open, Company/Escalante contro Allemandi/Navarro. Video intero Dailymotion x273mqn, 62 minuti. Fonte: ${SOURCE}. L'intensità è per scambio: durata, numero di colpi sentiti nell'audio, movimento dentro il campo. Pause, stacchi e sigla valgono zero. La palla non è tracciata e la corsa non è in metri. Su 5 picchi, 5 sono punti in gioco; su 5 tratti bassi, 5 sono campo vuoto o un'altra inquadratura.`,
   };
   return { match, rallies: [], shots: [] };
 }

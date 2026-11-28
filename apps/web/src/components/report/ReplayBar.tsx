@@ -28,12 +28,12 @@ export function ReplayBar({
   const dragRef = useRef(false);
   const span = duration > 0.4 ? duration : 1;
   const columns = useMemo(
-    () => waveformBars(points, shots.map((shot) => ({ tImpact: shot.tImpact, type: shot.type, outcome: shot.outcome })), span, 48),
+    () => waveformBars(points, shots.map((shot) => ({ tImpact: shot.tImpact, type: shot.type, outcome: shot.outcome })), span, 84),
     [points, shots, span],
   );
   const peaks = useMemo(() => {
     const found = columns.filter((bar, index) => {
-      if (!bar.known || bar.e < 0.62) return false;
+      if (!bar.known || bar.e < 0.42) return false;
       const left = columns[index - 1]?.e ?? -1;
       const right = columns[index + 1]?.e ?? -1;
       return bar.e >= left && bar.e >= right;

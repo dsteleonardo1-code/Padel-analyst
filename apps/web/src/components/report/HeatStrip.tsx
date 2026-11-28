@@ -75,10 +75,8 @@ export function HeatStrip({
 
   return (
     <>
-      <div className="surface px-3 py-3">
+      <div className="flex items-center justify-between px-1">
         {tools}
-        {wave}
-        <p className="mt-2 text-[11px] text-mute">Grigio: nessun dato. Altezza: movimento misurato o colpo segnato.</p>
       </div>
       {wide && (
         <div className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#07110e]/95 px-3 pb-6 pt-3 backdrop-blur-md">

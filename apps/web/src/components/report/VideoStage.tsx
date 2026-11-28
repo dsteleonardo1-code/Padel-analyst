@@ -3,7 +3,9 @@
 import { Pause, Play, SkipBack, SkipForward } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { formatTime } from "@/lib/format";
+import type { IntensityPoint } from "@/lib/sampleVideo";
 import type { Match, Shot } from "@/lib/types";
+import { ReplayBar } from "./ReplayBar";
 
 export function VideoStage({
   match,
@@ -15,6 +17,7 @@ export function VideoStage({
   onNext,
   tapLabel,
   onTap,
+  points = [],
 }: {
   match: Match;
   shots: Shot[];
@@ -25,12 +28,14 @@ export function VideoStage({
   onNext: () => void;
   tapLabel?: string | null;
   onTap?: (point: { x: number; y: number }) => void;
+  points?: IntensityPoint[];
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const onReadyRef = useRef(onReady);
   const [time, setTime] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const [length, setLength] = useState(match.durationSec);
   const timeRef = useRef(0);
   const onTimeRef = useRef(onTime);
   onReadyRef.current = onReady;
@@ -78,10 +83,14 @@ export function VideoStage({
             <video
               ref={videoRef}
               src={videoUrl}
-              controls
               playsInline
               preload="metadata"
               className="aspect-video w-full bg-black"
+              onLoadedMetadata={(event) => {
+                if (Number.isFinite(event.currentTarget.duration)) setLength(event.currentTarget.duration);
+              }}
+              onPlay={() => setPlaying(true)}
+              onPause={() => setPlaying(false)}
               onTimeUpdate={(event) => {
                 const next = event.currentTarget.currentTime;
                 setTime(next);
@@ -109,23 +118,30 @@ export function VideoStage({
         <button type="button" className="grid h-11 w-11 place-items-center rounded-full bg-white/10" onClick={onPrev} aria-label="Punto precedente">
           <SkipBack size={18} />
         </button>
-        {!videoUrl && (
-          <button
-            type="button"
-            className="grid h-11 w-11 place-items-center rounded-full bg-lime text-ink"
-            onClick={() => setPlaying((value) => !value)}
-            aria-label={playing ? "Pausa" : "Play"}
-          >
-            {playing ? <Pause size={18} /> : <Play size={18} />}
-          </button>
-        )}
+        <button
+          type="button"
+          className="grid h-11 w-11 place-items-center rounded-full bg-lime text-ink"
+          onClick={() => {
+            const video = videoRef.current;
+            if (!video) {
+              setPlaying((value) => !value);
+              return;
+            }
+            if (video.paused) video.play().catch(() => undefined);
+            else video.pause();
+          }}
+          aria-label={playing ? "Pausa" : "Play"}
+        >
+          {playing ? <Pause size={18} /> : <Play size={18} />}
+        </button>
         <button type="button" className="grid h-11 w-11 place-items-center rounded-full bg-white/10" onClick={onNext} aria-label="Punto successivo">
           <SkipForward size={18} />
         </button>
         <span className="ml-auto font-display text-sm tabular-nums text-sand">
-          {formatTime(time)} / {formatTime(videoUrl ? videoRef.current?.duration || match.durationSec : match.durationSec)}
+          {formatTime(time)} / {formatTime(length)}
         </span>
       </div>
+      <ReplayBar videoRef={videoRef} src={videoUrl} points={points} shots={shots} duration={length} />
       {!videoUrl && (
         <label className="block px-3 pb-3">
           <span className="sr-only">Posizione nel tempo</span>

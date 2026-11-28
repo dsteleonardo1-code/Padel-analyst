@@ -244,6 +244,7 @@ export function ReportView({
         onNext={() => stepRally(1)}
         tapLabel={tapMode === "corners" ? `Angolo ${corners.length + 1} di 4` : tapMode === "player" ? "Tocca il giocatore" : null}
         onTap={tapMode ? onFrameTap : undefined}
+        points={strip?.points ?? []}
       />
       <ShotTimeline shots={mine} duration={match.durationSec} time={clock} onSeek={jump} />
       <HeatStrip

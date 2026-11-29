@@ -48,6 +48,19 @@ La maglia verde, in quella foto, è la coppia Vieni/Prestia. Non so chi dei due 
 
 Prima e dopo una correzione del classificatore: nessun giro sul video, quindi nessuna differenza da riportare.
 
+## Correzioni dopo i numeri dell'altra macchina
+
+Sul tratto 14:34–16:06 la prova esterna ha visto 8 punti contro 5 veri, 29 colpi verdi contro circa 26, e un vincente inventato a ogni scambio. I due compagni non erano separati. Il filmato non è stato rieseguito qui.
+
+Nel codice, da quella prova:
+
+- Senza un contatto visto, il vincente non viene assegnato: resta «da verificare».
+- La finestra dopo il colpo è 3,6 s, così i quattro angoli hanno abbastanza palla. Il risultato del campo sostituisce la stima solo se il finale è netto.
+- Un campo blu conta come campo.
+- La palla non è più ogni macchia a 96×54. Si legge a 640 px, a 10 fotogrammi al secondo intorno al colpo, gialla, rotonda, e solo se la traiettoria continua.
+- Il compagno è l'altro giocatore sullo stesso fondo. Il colpo va a chi è più vicino alla palla.
+- I rimbalzi prima del servizio non aprono uno scambio.
+
 ## Cosa resta debole
 
 Il blocco è l’accesso al filmato, non una soglia del classificatore. Per rifare la prova serve il file (o un tratto) visibile da questa macchina, senza mettere il video nel git. A quel punto si sceglie la maglia verde, si segnano i quattro angoli e si confronta scambio per scambio.

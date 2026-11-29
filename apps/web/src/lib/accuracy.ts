@@ -327,7 +327,7 @@ function outcomeRows(random: () => number): MetricRow[] {
       if (kind === 1) truthFree += 1;
       if (kind === 2) truthForced += 1;
       if (hitter === 1) truthCloser += 1;
-      const input: RallyShotInput = { t: rally, hitter, flight: flight(path), pressured };
+      const input: RallyShotInput = { t: rally, hitter, flight: flight(path), pressured, opponentTouched: false };
       const called = callRally([input], "court")[0];
       if (called.outcome === "winner") afterWinners += 1;
       if (called.outcome === "unforced_error") afterFree += 1;

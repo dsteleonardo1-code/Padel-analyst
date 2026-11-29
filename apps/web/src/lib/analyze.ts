@@ -40,6 +40,12 @@ export function motionMask(prev: Uint8ClampedArray, curr: Uint8ClampedArray, thr
   return mask;
 }
 
+export function isCourtColor(r: number, g: number, b: number): boolean {
+  const green = g > 60 && g > r * 1.12 && g > b * 1.02;
+  const blue = b > 75 && b > r * 1.25 && b >= g * 0.9 && r < 120 && g > 30;
+  return green || blue;
+}
+
 export function greenRatio(frame: Uint8ClampedArray): number {
   const pixels = frame.length / 4;
   if (!pixels) return 0;
@@ -51,6 +57,17 @@ export function greenRatio(frame: Uint8ClampedArray): number {
     if (g > 70 && g > r * 1.15 && g > b * 1.05) green += 1;
   }
   return green / pixels;
+}
+
+/** Green or blue padel carpet. A blue court is still a court. */
+export function courtRatio(frame: Uint8ClampedArray): number {
+  const pixels = frame.length / 4;
+  if (!pixels) return 0;
+  let court = 0;
+  for (let i = 0; i < pixels; i++) {
+    if (isCourtColor(frame[i * 4], frame[i * 4 + 1], frame[i * 4 + 2])) court += 1;
+  }
+  return court / pixels;
 }
 
 export function extractBlobs(mask: Uint8Array, width: number, height: number): { players: MotionBlob[]; balls: MotionBlob[] } {

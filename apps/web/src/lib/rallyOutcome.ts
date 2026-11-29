@@ -39,8 +39,11 @@ export interface RallyShotInput {
   t: number;
   hitter: 1 | 2;
   flight: FlightSample[];
-  /** The opponent got the racket on this ball. A touch that then goes out is an error, not a winner. */
-  opponentTouched?: boolean;
+  /**
+   * Whether the opponent got a racket on this ball.
+   * null means the camera did not show it: do not invent a winner.
+   */
+  opponentTouched?: boolean | null;
   pressured?: boolean;
   comfortable?: boolean;
   pressure?: PressureFeatures;
@@ -240,13 +243,26 @@ export function callRally(shots: RallyShotInput[], space: CourtSpace = "court"):
     const ball = shot.ball ?? inferEnd(flight, space);
     const pressured = shot.pressure ? isPressured(shot.pressure) : Boolean(shot.pressured);
     const comfortable = shot.comfortable ?? (shot.pressure ? isComfortable(shot.pressure) : !pressured);
+    const touch = shot.opponentTouched;
     const decision = decidePoint({
-      opponentTouched: Boolean(shot.opponentTouched),
+      opponentTouched: touch === true,
       pressured,
       comfortable,
       serveNumber: shot.serveNumber ?? null,
       ball,
     });
+    if (touch == null && decision.outcome === "winner") {
+      return {
+        outcome: "unclassified",
+        errorReason: null,
+        errorCause: null,
+        inOut: decision.inOut,
+        lastHitter: null,
+        isLast: true,
+        confidence: 0.34,
+        note: "Non vedo se l'avversario ha toccato la palla. Da verificare.",
+      };
+    }
     return {
       ...decision,
       confidence: cap(decision.confidence, space),

@@ -25,7 +25,7 @@ export interface CourtPlayer {
 export function callFromPhone(input: {
   ball: CourtBall[];
   corners: Pt[];
-  opponentTouched?: boolean;
+  opponentTouched?: boolean | null;
   pressured?: boolean;
   comfortable?: boolean;
   serveNumber?: 1 | 2 | null;
@@ -43,7 +43,12 @@ export function callFromPhone(input: {
     flight.push({ t: point.t, x, y, glass: glassAt(x, y) });
     meters.push({ t: point.t, x: world.x, y: world.y });
   }
-  const touched = input.opponentTouched ?? touchedAfterBounce(meters, input.players ?? []);
+  const touched =
+    typeof input.opponentTouched === "boolean"
+      ? input.opponentTouched
+      : input.players
+        ? touchedAfterBounce(meters, input.players)
+        : null;
   const ball = inferPhoneEnd(flight);
   const call = callRally(
     [

@@ -69,7 +69,7 @@ describe("phone court call", () => {
       { t: 0.48, x: 8, y: 18 },
       { t: 0.6, x: 8.2, y: 21.2 },
     ]);
-    const alone = callFromPhone({ ball, corners: phoneCorners, pressured: true, comfortable: false });
+    const alone = callFromPhone({ ball, corners: phoneCorners, pressured: true, comfortable: false, players: [] });
     const touched = callFromPhone({
       ball,
       corners: phoneCorners,

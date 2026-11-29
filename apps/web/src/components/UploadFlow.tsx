@@ -70,6 +70,8 @@ export function UploadFlow() {
     const video = videoRef.current;
     if (!video) return;
     const playerId = uid("p");
+    const mateId = uid("p");
+    const oppId = uid("p");
     const label = account?.name?.trim() || "Giocatore toccato";
     const side = hint.x < 0.5 ? "left" : "right";
     setStep("run");
@@ -88,6 +90,8 @@ export function UploadFlow() {
       example: false,
     };
     upsertPlayer(player);
+    upsertPlayer({ ...player, id: mateId, name: "Compagno", side: side === "left" ? "right" : "left" });
+    upsertPlayer({ ...player, id: oppId, name: "Avversario", side: null });
     try {
       const analysis = await analyzeVideoElement({
         video,
@@ -109,7 +113,7 @@ export function UploadFlow() {
             id: `${matchId}-s${shots.length + 1}`,
             rallyId,
             matchId,
-            playerId,
+            playerId: draft.who === "mate" ? mateId : draft.who === "opponent" ? oppId : playerId,
             team: draft.team,
             tImpact: draft.tImpact,
             type: draft.type,

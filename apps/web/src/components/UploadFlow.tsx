@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { canAnalyse, FREE_ANALYSES_PER_MONTH, loadAccount, priceLine, recordAnalysis } from "@/lib/account";
 import { analyzeVideoElement } from "@/lib/analyzeVideo";
 import { uid } from "@/lib/format";
 import { saveVideo } from "@/lib/storage";
@@ -54,6 +55,11 @@ export function UploadFlow() {
     if (!file) return;
     if (!hint) {
       setError("Tocca te stesso nel fotogramma.");
+      return;
+    }
+    const current = loadAccount();
+    if (!current || !canAnalyse(current)) {
+      setError(`Hai usato le ${FREE_ANALYSES_PER_MONTH} analisi di questo mese. ${priceLine()}`);
       return;
     }
     const video = videoRef.current;
@@ -153,6 +159,7 @@ export function UploadFlow() {
         limitNote: "",
       };
       upsertMatch(match, rallies, shots);
+      recordAnalysis(current);
       router.push(`/partita/?id=${match.id}`);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Analisi interrotta.");
@@ -172,6 +179,11 @@ export function UploadFlow() {
         <section className="rise space-y-5">
           <h1 className="font-display text-4xl font-extrabold leading-none">Video</h1>
           <p className="text-sm text-mute">Tre tocchi: carica, tocca te stesso, analizza.</p>
+          {account.plan === "free" && (
+            <p className="text-sm text-mute">
+              Analisi {account.analyses.count} di {FREE_ANALYSES_PER_MONTH} questo mese.
+            </p>
+          )}
           <div className="grid grid-cols-2 gap-2">
             {(["padel", "tennis"] as Sport[]).map((item) => (
               <button

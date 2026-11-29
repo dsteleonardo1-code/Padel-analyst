@@ -1,12 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { EmailSignIn } from "@/components/EmailSignIn";
 import { TrendCharts } from "@/components/TrendCharts";
 import { useAccount } from "@/components/useAccount";
 import { useStore } from "@/components/Store";
-import { saveAccount, signOut } from "@/lib/account";
+import {
+  FOUNDER_LIMIT,
+  FREE_ANALYSES_PER_MONTH,
+  FREE_REELS_PER_MONTH,
+  priceLine,
+  saveAccount,
+  signOut,
+} from "@/lib/account";
 import { Banner, Button, Fold, TextField } from "@/components/ui";
 import { formatDate, uid } from "@/lib/format";
 import { it } from "@/lib/i18n";
@@ -21,6 +28,12 @@ export default function ProfilePage() {
   const [email, setEmail] = useState(state.profile?.email ?? "");
   const [api, setApi] = useState(state.apiBaseUrl);
   const [note, setNote] = useState("");
+
+  useEffect(() => {
+    if (!account) return;
+    setName(account.name);
+    setEmail(account.email);
+  }, [account]);
   const saved = state.matches.filter(isOnProfile).sort((a, b) => a.date.localeCompare(b.date));
   const rows = saved.map((match) => {
     const summary = summarize(playerShots(state.shots, match.focusPlayerId, match.id));
@@ -31,7 +44,7 @@ export default function ProfilePage() {
     <div className="space-y-4 py-4">
       <header>
         <h1 className="font-display text-4xl font-extrabold leading-none">{account?.name || state.profile?.name || "Il mio profilo"}</h1>
-        <p className="mt-1 text-sm text-mute">Solo le schede che salvi.</p>
+        <p className="mt-1 text-sm text-mute">Storico delle schede salvate su questo telefono.</p>
       </header>
 
       {accountReady && !account && <EmailSignIn />}
@@ -55,11 +68,33 @@ export default function ProfilePage() {
           </Button>
         </section>
       )}
+      {account && (
+        <section className="surface space-y-3 px-4 py-4" data-testid="piano">
+          <div className="flex items-center justify-between gap-3">
+            <p className="font-display text-2xl font-extrabold">{account.plan === "premium" ? "Premium" : "Gratis"}</p>
+            {account.founder && <span className="rounded-full bg-lime px-3 py-1 text-xs font-bold text-ink">Fondatore</span>}
+          </div>
+          <p className="text-sm text-sand">
+            {account.plan === "premium"
+              ? "Analisi e reel senza limite mensile."
+              : `Analisi ${account.analyses.count} di ${FREE_ANALYSES_PER_MONTH} questo mese. Reel ${account.reels.count} di ${FREE_REELS_PER_MONTH} questo mese.`}
+          </p>
+          <p className="text-sm text-sand">{priceLine()}</p>
+          <p className="text-xs text-mute">
+            {account.founder
+              ? `Badge Fondatore: sei tra i primi ${FOUNDER_LIMIT}. Premium è gratis. Il prezzo è solo un'informazione.`
+              : `Badge Fondatore per i primi ${FOUNDER_LIMIT} accessi con email confermata: per loro Premium è gratis. ${
+                  account.auth === "magic" ? "Questa email è confermata." : "Su questo telefono l'email non è confermata, il piano resta Gratis."
+                }`}
+          </p>
+        </section>
+      )}
 
       {rows.length === 0 ? (
         <p className="rounded-3xl border border-white/10 bg-pine px-4 py-8 text-center text-sm text-mute">Nessuna scheda salvata.</p>
       ) : (
         <>
+          <h2 className="font-display text-2xl font-extrabold">Storico</h2>
           <TrendCharts
             rows={rows.map((row) => ({
               label: row.label,

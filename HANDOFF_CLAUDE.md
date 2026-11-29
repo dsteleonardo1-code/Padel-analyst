@@ -10,6 +10,7 @@ Branch di lavoro: `cursor/fondocampo-padel-tennis-7196`.
 - Home: illustrazione del campo, il pulsante Analizza un video e, se non ci sono schede tue, la riga «Carica la tua partita per iniziare». Nessuna scheda di esempio in elenco.
 - Analizza, dopo l'email, è tre tocchi: Carica video, tocca te stesso nel fotogramma, Analizza. Padel è già selezionato. Non c'è «Prova con l'esempio».
 - Accesso email: con `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY` (Supabase, piano gratuito) parte il link. Senza quelle variabili il pulsante lo dice e non finge l'invio. «Continua su questo telefono» salva nome e email solo su quel dispositivo, piano Gratis, senza badge Fondatore.
+- Profilo: storico delle schede salvate, piano Gratis (2 analisi e 1 reel al mese) o Premium. Il badge Fondatore e Premium gratis valgono per i primi 100 accessi con email confermata, quando la tabella `fondocampo_signups` risponde. Il prezzo €4,99/mese o €39/anno è solo scritto: niente pagamento, niente carta, niente conto alla rovescia.
 - Host stabile non attivo: questo ambiente non ha un account Cloudflare né il permesso di accendere GitHub Pages. Servono `CLOUDFLARE_API_TOKEN` e `CLOUDFLARE_ACCOUNT_ID` (Cloudflare Pages, piano gratuito). L'analisi e il reel girano nel browser; l'host serve solo i file statici. L'anteprima pubblica resta il tunnel temporaneo.
 - Segna un colpo parte già su dritto, errore e fondo: un tocco basta, si cambia solo se serve.
 - Intensità: colonne alte 48 px sulla barra del video. Il valore è lo scambio, non il movimento generico: un punto è una serie di colpi sentiti nell'audio mentre il campo largo è inquadrato. Contano durata, numero di colpi e movimento dentro il campo. Pause, stacchi e sigla sono colonne basse grigie. Scheda `m-navarro-match`, diretta Lisboa 62 min (`lisboa-full.mp4`, fuori dal git, Dailymotion x273mqn). La palla non è tracciata e la corsa non è in metri. Controllo a occhio: 5 picchi su 5 sono punti in gioco, 5 tratti bassi su 5 sono campo vuoto o un'altra inquadratura.
@@ -61,6 +62,13 @@ La pipeline Python (`apps/api`, `docker compose`) è opzionale. Non serve per la
 - `apps/web/src/lib/stats.ts` — totali e game regalati.
 - `apps/web/public/hero-padel.jpg` — illustrazione della home.
 - `apps/web/public/demo` — video di prova. `galan-prova.mp4` non è nel git.
+
+## Per sbloccare host e email
+
+Servono account di Pary, piano gratuito. Senza questi valori l'app resta sul tunnel temporaneo e l'email non viene confermata.
+
+- Cloudflare Pages: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`. In alternativa, GitHub Pages sul repository pubblico (serve il permesso di amministrazione: questo token non ce l'ha).
+- Supabase: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`. Tabella `fondocampo_signups` con `id` identity e `email` univoca, insert e select per l'utente autenticato sulla propria email. L'`id` è l'ordine: i primi 100 diventano Fondatore.
 
 ## Prossimi passi
 

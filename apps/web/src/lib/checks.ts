@@ -19,6 +19,24 @@ function confidenceOf(shot: Shot): number {
   return Number.isFinite(shot.confidence) ? shot.confidence : 0;
 }
 
+function pointsCheck(rallies: Rally[]): StatCheck {
+  const confidence = rallies.length
+    ? Math.round(
+        (rallies.reduce((sum, rally) => sum + (rally.winnerMarked ? 0.95 : (rally.winnerConfidence ?? 0.3)), 0) / rallies.length) * 100,
+      ) / 100
+    : 0;
+  const mine = rallies.filter((rally) => rally.winnerTeam === 1).length;
+  return {
+    id: "points",
+    label: "Punti",
+    value: rallies.length ? `${mine} tuoi su ${rallies.length}` : "0",
+    confidence,
+    low: rallies.length > 0 && confidence < LOW_CONFIDENCE,
+    shotIds: [],
+    rallyIds: rallies.map((rally) => rally.id),
+  };
+}
+
 function pack(id: string, label: string, value: string, shots: Shot[], rallyIds: string[] = []): StatCheck {
   const confidence = shots.length
     ? Math.round((shots.reduce((sum, shot) => sum + confidenceOf(shot), 0) / shots.length) * 100) / 100
@@ -42,7 +60,7 @@ export function statChecks(shots: Shot[], rallies: Rally[]): StatCheck[] {
     pack("shots", "Colpi", String(shots.length), shots),
     pack("winners", "Vincenti", String(winners.length), winners),
     pack("errors", "Errori", String(errors.length), errors),
-    pack("points", "Punti", String(rallies.length), shots, rallies.map((rally) => rally.id)),
+    pointsCheck(rallies),
   ];
 }
 
@@ -71,8 +89,8 @@ export function applyCheckFix(
   });
   const nextRallies = rallies.map((rally) => {
     if (!rallyIds.has(rally.id)) return rally;
-    if (fix === "point-mine") return { ...rally, winnerTeam: 1 as const };
-    if (fix === "point-theirs") return { ...rally, winnerTeam: 2 as const };
+    if (fix === "point-mine") return { ...rally, winnerTeam: 1 as const, winnerMarked: true, winnerConfidence: 0.95 };
+    if (fix === "point-theirs") return { ...rally, winnerTeam: 2 as const, winnerMarked: true, winnerConfidence: 0.95 };
     return rally;
   });
   return { shots: nextShots, rallies: nextRallies };

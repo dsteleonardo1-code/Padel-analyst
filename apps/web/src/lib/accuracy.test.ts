@@ -25,6 +25,9 @@ describe("accuracy harness", () => {
     expect(hit.length + miss.length).toBe(rows.length);
     expect(hit).toContain("Palla dentro o fuori");
     expect(hit).toContain("Di chi è il colpo");
-    expect(miss).toContain("Esito dal video");
+    expect(hit).toContain("Vincenti automatici");
+    expect(hit).toContain("Errori gratuiti");
+    expect(hit).toContain("Errori forzati");
+    expect(hit).toContain("Chi chiude il punto");
   });
 });

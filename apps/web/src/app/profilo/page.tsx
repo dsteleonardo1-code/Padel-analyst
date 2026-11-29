@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { EmailSignIn } from "@/components/EmailSignIn";
-import { LevelCard } from "@/components/LevelCard";
 import { TrendCharts } from "@/components/TrendCharts";
 import { useAccount } from "@/components/useAccount";
 import { useStore } from "@/components/Store";
@@ -16,7 +15,6 @@ import {
   saveAccount,
   signOut,
 } from "@/lib/account";
-import { buildLevel } from "@/lib/level";
 import { Banner, Button, Fold, TextField } from "@/components/ui";
 import { formatDate, uid } from "@/lib/format";
 import { it } from "@/lib/i18n";
@@ -38,7 +36,6 @@ export default function ProfilePage() {
     setEmail(account.email);
   }, [account]);
   const saved = state.matches.filter(isOnProfile).sort((a, b) => a.date.localeCompare(b.date));
-  const level = buildLevel(saved, state.shots);
   const rows = saved.map((match) => {
     const summary = summarize(playerShots(state.shots, match.focusPlayerId, match.id));
     return { match, summary, label: formatDate(match.date).slice(0, 5) };
@@ -81,8 +78,8 @@ export default function ProfilePage() {
           </div>
           <p className="text-sm text-sand">
             {account.plan === "premium"
-              ? "Analisi e reel senza limite mensile."
-              : `Analisi ${account.analyses.count} di ${FREE_ANALYSES_PER_MONTH} questo mese. Reel ${account.reels.count} di ${FREE_REELS_PER_MONTH} questo mese.`}
+              ? "Partite senza limite. Errori, vincenti e gratuiti letti dal video, con la confidenza sempre visibile. Clip, reel senza segno, PDF."
+              : `Partite ${account.analyses.count} di ${FREE_ANALYSES_PER_MONTH} questo mese. Reel ${account.reels.count} di ${FREE_REELS_PER_MONTH}, con il segno. Gli esiti incerti restano da verificare.`}
           </p>
           <p className="text-sm text-sand">{priceLine()}</p>
           {account.plan === "free" && (
@@ -106,8 +103,6 @@ export default function ProfilePage() {
           </p>
         </section>
       )}
-
-      <LevelCard view={level} premium={account?.plan === "premium"} name={account?.name || state.profile?.name || "Giocatore"} />
 
       {rows.length === 0 ? (
         <p className="rounded-3xl border border-white/10 bg-pine px-4 py-8 text-center text-sm text-mute">Nessuna scheda salvata.</p>

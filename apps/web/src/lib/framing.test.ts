@@ -17,15 +17,28 @@ function frame(width: number, height: number, paint: (x: number, y: number) => [
 }
 
 describe("framing", () => {
-  it("warns when the far court is out of frame", () => {
-    const note = framingNote(0.01, 0.4, false);
+  it("names the far baseline only when the top of the frame loses the court", () => {
+    const note = framingNote(0.01, 0.4);
     expect(note.ok).toBe(false);
     expect(note.message).toContain("fondo");
     const image = frame(20, 20, (_x, y) => (y > 12 ? [30, 140, 40] : [10, 10, 10]));
-    expect(framingFromFrame(image, 20, 20).ok).toBe(false);
+    const seen = framingFromFrame(image, 20, 20);
+    expect(seen.ok).toBe(false);
+    expect(seen.message).toContain("fondo");
   });
 
-  it("accepts a frame that includes the far baseline", () => {
+  it("does not call a cut near side the far baseline", () => {
+    const note = framingNote(0.4, 0.01);
+    expect(note.message).toContain("vicino");
+    expect(note.message).not.toContain("fondo");
+    const image = frame(20, 20, (_x, y) => (y < 8 ? [30, 140, 40] : [10, 10, 10]));
+    const seen = framingFromFrame(image, 20, 20);
+    expect(seen.ok).toBe(false);
+    expect(seen.message).toContain("vicino");
+    expect(seen.message).not.toContain("fondo");
+  });
+
+  it("accepts a frame that includes both ends", () => {
     const image = frame(20, 20, () => [30, 140, 40]);
     const note = framingFromFrame(image, 20, 20);
     expect(note.ok).toBe(true);

@@ -112,6 +112,10 @@ export interface Rally {
   tEnd: number;
   winnerTeam: 1 | 2 | null;
   serverTeam: 1 | 2 | null;
+  /** Set when the player confirms who won the point. */
+  winnerMarked?: boolean;
+  /** 0–1. Manual confirmation is high. An automatic call stays lower. */
+  winnerConfidence?: number;
 }
 
 export interface Shot {

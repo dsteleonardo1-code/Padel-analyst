@@ -1,5 +1,6 @@
 import { classifyHeuristic, detectImpacts, extractBlobs, greenRatio, groupByGap, motionMask, nearestBlob } from "./analyze";
-import type { Hand, ShotType, Sport, UnclassifiedSegment } from "./types";
+import { callRally } from "./rallyOutcome";
+import type { ErrorCause, ErrorReason, Hand, ShotOutcome, ShotType, Sport, UnclassifiedSegment } from "./types";
 
 export interface BrowserShotDraft {
   rallyIndex: number;
@@ -11,9 +12,10 @@ export interface BrowserShotDraft {
   landX: number;
   landY: number;
   impactHeight: number;
-  outcome: "unclassified";
-  errorReason: null;
-  errorCause: null;
+  outcome: ShotOutcome;
+  errorReason: ErrorReason | null;
+  errorCause: ErrorCause | null;
+  team: 1 | 2;
   situation: "baseline";
   confidence: number;
   serveNumber: 1 | 2 | null;
@@ -133,13 +135,25 @@ export async function analyzeVideoElement(options: {
   const courtVisible = greenMean >= 0.08;
   log.push(
     courtVisible
-      ? "Vedo del verde, ma non misuro le linee: gli esiti restano non classificati."
+      ? "Vedo del verde. L'esito usa la palla dopo il colpo, ma senza le linee resta una stima da verificare."
       : "Il campo non è abbastanza visibile. I colpi, se ci sono, hanno confidenza bassa.",
   );
   log.push(`Picchi di movimento vicini al giocatore: ${impacts.length}.`);
 
   const shots: BrowserShotDraft[] = [];
   rallies.forEach((rally, rallyIndex) => {
+    const inputs = rally.map((impact, index) => {
+      const nextT = rally[index + 1]?.t ?? impact.t + 1.6;
+      const flight = samples
+        .filter((sample) => sample.t > impact.t && sample.t < nextT && sample.ballSeen && sample.ballX != null && sample.ballY != null)
+        .map((sample) => ({ t: sample.t, x: sample.ballX as number, y: sample.ballY as number }));
+      const hitter: 1 | 2 =
+        impact.ballX != null && impact.playerX != null && Math.abs(impact.ballX - impact.playerX) < 0.18 ? 1 : 2;
+      const previous = index > 0 ? rally[index - 1] : null;
+      const pressured = Boolean(previous?.ballY != null && previous.ballY > 0.72);
+      return { t: impact.t, hitter, flight, pressured };
+    });
+    const calls = callRally(inputs, "image");
     rally.forEach((impact, index) => {
       const guess = classifyHeuristic({
         sport,
@@ -152,6 +166,7 @@ export async function analyzeVideoElement(options: {
         heightProxy: 1 - (impact.playerY ?? 0.75),
         courtVisible,
       });
+      const call = calls[index];
       shots.push({
         rallyIndex,
         tImpact: impact.t,
@@ -162,13 +177,14 @@ export async function analyzeVideoElement(options: {
         landX: impact.ballX ?? impact.playerX ?? 0.5,
         landY: impact.ballY != null ? Math.min(0.95, Math.max(0.05, 1 - impact.ballY)) : 0.6,
         impactHeight: 1,
-        outcome: "unclassified",
-        errorReason: null,
-        errorCause: null,
+        outcome: call?.outcome ?? "unclassified",
+        errorReason: call?.errorReason ?? null,
+        errorCause: call?.errorCause ?? null,
+        team: call?.lastHitter ?? inputs[index]?.hitter ?? 1,
         situation: "baseline",
-        confidence: guess.confidence,
+        confidence: Math.min(guess.confidence, call?.confidence ?? guess.confidence),
         serveNumber: guess.type === "serve" ? 1 : null,
-        note: guess.note,
+        note: call?.note ?? guess.note,
       });
     });
   });

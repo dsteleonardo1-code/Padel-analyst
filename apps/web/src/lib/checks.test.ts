@@ -47,7 +47,15 @@ describe("Sei tu?", () => {
     expect(summarize(fixed.shots).unforced).toBe(2);
     const points = statChecks(fixed.shots, fixed.rallies).find((row) => row.id === "points");
     if (!points) throw new Error("missing points");
+    const before = statChecks(fixed.shots, fixed.rallies).find((row) => row.id === "points");
     const owned = applyCheckFix(fixed.shots, fixed.rallies, points, "point-mine", "p1");
     expect(owned.rallies[0].winnerTeam).toBe(1);
+    const after = statChecks(owned.shots, owned.rallies).find((row) => row.id === "points");
+    expect(before).toBeTruthy();
+    expect(after).toBeTruthy();
+    if (!before || !after) throw new Error("manca la riga punti");
+    expect(after.confidence).toBeGreaterThan(before.confidence);
+    expect(after?.low).toBe(false);
+    expect(after?.value).toContain("1 tuoi");
   });
 });

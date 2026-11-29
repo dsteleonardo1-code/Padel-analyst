@@ -109,7 +109,7 @@ export function UploadFlow() {
             rallyId,
             matchId,
             playerId,
-            team: 1,
+            team: draft.team,
             tImpact: draft.tImpact,
             type: draft.type,
             bodySide: draft.bodySide,
@@ -118,9 +118,9 @@ export function UploadFlow() {
             landX: draft.landX,
             landY: draft.landY,
             impactHeight: draft.impactHeight,
-            outcome: "unclassified",
-            errorReason: null,
-            errorCause: null,
+            outcome: draft.outcome,
+            errorReason: draft.errorReason,
+            errorCause: draft.errorCause,
             situation: "baseline",
             confidence: draft.confidence,
             manuallyCorrected: false,
@@ -129,13 +129,18 @@ export function UploadFlow() {
             note: draft.note,
           });
         });
+        const last = group[group.length - 1];
+        const winnerTeam =
+          last.outcome === "winner" ? last.team : last.outcome === "unforced_error" || last.outcome === "forced_error" ? (last.team === 1 ? 2 : 1) : null;
         rallies.push({
           id: rallyId,
           matchId,
           number: index + 1,
           tStart: group[0].tImpact,
           tEnd: group[group.length - 1].tImpact + 1,
-          winnerTeam: null,
+          winnerTeam,
+          winnerConfidence: last.confidence,
+          winnerMarked: false,
           serverTeam: group[0].type === "serve" ? 1 : null,
         });
       }

@@ -1,4 +1,5 @@
-import { classifyHeuristic, detectImpacts, extractBlobs, nearestBlob, type EnergySample } from "./analyze";
+import { detectImpacts, extractBlobs, nearestBlob, type EnergySample } from "./analyze";
+import { callRally, type FlightSample, type RallyShotInput } from "./rallyOutcome";
 import { bounceCallBaseline, bboxCenter, detectImpactsBaseline, largestBlob } from "./baseline";
 import { bounceCall } from "./outcome";
 
@@ -282,34 +283,65 @@ export function evaluateAccuracy(seed = 7196): MetricRow[] {
     countRow("Vincenti sull'ultimo colpo", winnerCases(random), "Un vincente è l'ultimo rimbalzo dentro. Sintetico."),
     attributionCases(random),
     positionCases(),
-    outcomeFromVideo(),
+    ...outcomeRows(random),
   ];
 }
 
-/** The video heuristic never emits a winner or an error. That gap is measured, not patched. */
-function outcomeFromVideo(): MetricRow {
-  const cases: CountCase[] = [];
+function flight(points: Array<[number, number]>): FlightSample[] {
+  return points.map(([x, y], index) => ({ t: index * 0.08, x, y }));
+}
+
+function outcomeRows(random: () => number): MetricRow[] {
+  const winners: CountCase[] = [];
+  const gratuiti: CountCase[] = [];
+  const forced: CountCase[] = [];
+  const closers: CountCase[] = [];
   for (let match = 0; match < 20; match += 1) {
-    let predicted = 0;
-    const truth = 12;
-    for (let index = 0; index < truth; index += 1) {
-      const guess = classifyHeuristic({
-        sport: "padel",
-        hand: "right",
-        indexInRally: index === 0 ? 0 : 2,
-        imageX: 0.4,
-        imageY: index === 0 ? 0.8 : 0.75,
-        ballX: 0.45,
-        ballY: 0.7,
-        heightProxy: 0.2,
-        courtVisible: true,
-      });
-      if (guess.outcome === "winner" || guess.outcome === "unforced_error" || guess.outcome === "forced_error") predicted += 1;
+    let truthWinners = 0;
+    let truthFree = 0;
+    let truthForced = 0;
+    let beforeWinners = 0;
+    let afterWinners = 0;
+    let beforeFree = 0;
+    let afterFree = 0;
+    let beforeForced = 0;
+    let afterForced = 0;
+    let truthCloser = 0;
+    let beforeCloser = 0;
+    let afterCloser = 0;
+    for (let rally = 0; rally < 12; rally += 1) {
+      const kind = rally % 3;
+      const pressured = kind === 2;
+      const hitter: 1 | 2 = rally % 2 === 0 ? 1 : 2;
+      const noise = () => (random() - 0.5) * 0.008;
+      const path: Array<[number, number]> =
+        kind === 0
+          ? [[0.4 + noise(), 0.25], [0.48 + noise(), 0.55], [0.55 + noise(), 0.78], [0.5 + noise(), 0.66]]
+          : kind === 1
+            ? [[0.4 + noise(), 0.3], [0.7 + noise(), 0.4], [1.08 + noise(), 0.45]]
+            : [[0.35 + noise(), 0.2], [0.45 + noise(), 0.42], [0.5 + noise(), 0.5], [0.5 + noise(), 0.505]];
+      if (kind === 0) truthWinners += 1;
+      if (kind === 1) truthFree += 1;
+      if (kind === 2) truthForced += 1;
+      if (hitter === 1) truthCloser += 1;
+      const input: RallyShotInput = { t: rally, hitter, flight: flight(path), pressured };
+      const called = callRally([input], "court")[0];
+      if (called.outcome === "winner") afterWinners += 1;
+      if (called.outcome === "unforced_error") afterFree += 1;
+      if (called.outcome === "forced_error") afterForced += 1;
+      if (called.lastHitter === 1) afterCloser += 1;
     }
-    cases.push({ truth, before: predicted, after: predicted });
+    winners.push({ truth: truthWinners, before: beforeWinners, after: afterWinners });
+    gratuiti.push({ truth: truthFree, before: beforeFree, after: afterFree });
+    forced.push({ truth: truthForced, before: beforeForced, after: afterForced });
+    closers.push({ truth: truthCloser, before: beforeCloser, after: afterCloser });
   }
-  const row = countRow("Esito dal video", cases, "Il browser lascia l'esito non classificato. Non è stato forzato per passare il ±2%.");
-  return row;
+  return [
+    countRow("Vincenti automatici", winners, "Traiettoria con rimbalzo dentro. Prima il video non assegnava l'esito. Sintetico, non una partita filmata."),
+    countRow("Errori gratuiti", gratuiti, "Palla che esce, senza pressione. Sintetico."),
+    countRow("Errori forzati", forced, "Palla in rete dopo un colpo che mette pressione. Sintetico."),
+    countRow("Chi chiude il punto", closers, "L'ultimo che tocca la palla. Sintetico."),
+  ];
 }
 
 export function formatAccuracyTable(rows: MetricRow[]): string {

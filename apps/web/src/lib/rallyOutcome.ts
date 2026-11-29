@@ -125,6 +125,9 @@ export function decidePoint(facts: PointFacts): {
       note: "Doppio fallo: la seconda non entra. Errore gratuito.",
     };
   }
+  if (facts.opponentTouched && (winnerBall || illegal)) {
+    return miss(facts, facts.ball === "net" ? "net" : facts.ball === "glass_direct" ? "direct_wall" : "long");
+  }
   if (!facts.opponentTouched && winnerBall) {
     const label =
       facts.ball === "por_tres" ? "por tres" : facts.ball === "por_cuatro" ? "por cuatro" : facts.ball === "double_bounce" ? "doppio rimbalzo" : "palla irraggiungibile";
@@ -140,8 +143,8 @@ export function decidePoint(facts: PointFacts): {
   if (!facts.opponentTouched && illegal) {
     return miss(facts, facts.ball === "glass_direct" ? "direct_wall" : facts.ball === "net" ? "net" : "long");
   }
-  if (facts.opponentTouched && (illegal || facts.ball === "unknown")) {
-    return miss(facts, facts.ball === "net" ? "net" : facts.ball === "glass_direct" ? "direct_wall" : "long");
+  if (facts.opponentTouched && facts.ball === "unknown") {
+    return miss(facts, "long");
   }
   if (facts.ball === "unknown") {
     return {

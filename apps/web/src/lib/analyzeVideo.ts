@@ -1,4 +1,6 @@
 import { classifyHeuristic, detectImpacts, extractBlobs, greenRatio, groupByGap, motionMask, nearestBlob } from "./analyze";
+import { callFromPhone } from "./courtCall";
+import type { Pt } from "./homography";
 import { callRally } from "./rallyOutcome";
 import type { ErrorCause, ErrorReason, Hand, ShotOutcome, ShotType, Sport, UnclassifiedSegment } from "./types";
 
@@ -63,6 +65,8 @@ export async function analyzeVideoElement(options: {
   sport: Sport;
   hand: Hand;
   hint: { x: number; y: number } | null;
+  /** Four image corners, near-left, near-right, far-right, far-left. Enables court calls above 50% when the ending is clear. */
+  corners?: Pt[] | null;
   onProgress: (progress: number, line: string) => void;
   signal?: AbortSignal;
 }): Promise<BrowserAnalysis> {
@@ -156,6 +160,16 @@ export async function analyzeVideoElement(options: {
       return { t: impact.t, hitter, flight, pressured, comfortable: !pressured && gap >= 0.8, opponentTouched: false };
     });
     const calls = callRally(inputs, "image");
+    const lastFlight = inputs[inputs.length - 1]?.flight ?? [];
+    if (options.corners && options.corners.length === 4 && lastFlight.length >= 4) {
+      const phone = callFromPhone({
+        ball: lastFlight,
+        corners: options.corners,
+        pressured: inputs[inputs.length - 1]?.pressured,
+        comfortable: inputs[inputs.length - 1]?.comfortable,
+      });
+      if (phone) calls[calls.length - 1] = phone;
+    }
     rally.forEach((impact, index) => {
       const guess = classifyHeuristic({
         sport,

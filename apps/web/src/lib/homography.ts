@@ -56,6 +56,31 @@ export function courtHomography(imageCorners: Pt[]): number[] | null {
   return solved ? [...solved, 1] : null;
 }
 
+export function invertHomography(h: number[]): number[] | null {
+  const h00 = h[0];
+  const h01 = h[1];
+  const h02 = h[2];
+  const h10 = h[3];
+  const h11 = h[4];
+  const h12 = h[5];
+  const h20 = h[6];
+  const h21 = h[7];
+  const h22 = h[8];
+  const det = h00 * (h11 * h22 - h12 * h21) - h01 * (h10 * h22 - h12 * h20) + h02 * (h10 * h21 - h11 * h20);
+  if (!Number.isFinite(det) || Math.abs(det) < 1e-10) return null;
+  return [
+    (h11 * h22 - h12 * h21) / det,
+    (h02 * h21 - h01 * h22) / det,
+    (h01 * h12 - h02 * h11) / det,
+    (h12 * h20 - h10 * h22) / det,
+    (h00 * h22 - h02 * h20) / det,
+    (h02 * h10 - h00 * h12) / det,
+    (h10 * h21 - h11 * h20) / det,
+    (h01 * h20 - h00 * h21) / det,
+    (h00 * h11 - h01 * h10) / det,
+  ];
+}
+
 export function applyHomography(h: number[], point: Pt): Pt | null {
   const w = h[6] * point.x + h[7] * point.y + h[8];
   if (!Number.isFinite(w) || Math.abs(w) < 1e-8) return null;

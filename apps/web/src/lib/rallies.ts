@@ -24,11 +24,39 @@ export function segmentRallies<T extends RallyHit>(items: T[], pause = 3.2): T[]
   return groups;
 }
 
-/** Keep a rally only when the ball is played on both sides of the net. */
-export function exchangesAcrossNet<T extends RallyHit>(groups: T[][]): T[][] {
-  return groups.filter((group) => {
-    const heights = group.map((item) => item.playerY).filter((value): value is number => value != null);
-    if (heights.length < 2) return false;
-    return heights.some((value) => value >= 0.6) && heights.some((value) => value <= 0.45);
-  });
+export interface SidedHit extends RallyHit {
+  trackId: number;
+  side: -1 | 0 | 1;
+}
+
+/**
+ * Split on a pause. The serve can be anywhere in the frame:
+ * a side camera has a vertical net, and the far player is not "at the bottom".
+ */
+export function segmentExchanges<T extends SidedHit>(items: T[], pause = 3.2): T[][] {
+  const groups: T[][] = [];
+  for (const item of items) {
+    const last = groups[groups.length - 1];
+    const gap = last ? item.t - last[last.length - 1].t : Infinity;
+    if (!last || gap > pause) {
+      if (item.energy < 0.55) continue;
+      groups.push([item]);
+      continue;
+    }
+    last.push(item);
+  }
+  return groups;
+}
+
+/**
+ * An exchange is the ball changing side of the calibrated net, or shots from both sides.
+ * Image height is not a side: the tapped player never crosses, and from the side the net is vertical.
+ * Without a net and without a ball path, the time group stays (it is still "da verificare").
+ */
+export function keepExchange<T extends { side: -1 | 0 | 1 }>(group: T[], ballCrossed: boolean | null): boolean {
+  const sides = new Set(group.map((item) => item.side).filter((side) => side !== 0));
+  if (ballCrossed === true) return true;
+  if (sides.size >= 2) return true;
+  if (sides.size === 0 && ballCrossed == null) return true;
+  return false;
 }

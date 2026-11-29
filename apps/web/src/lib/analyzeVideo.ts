@@ -1,9 +1,12 @@
-import { classifyHeuristic, courtRatio, detectImpacts, extractBlobs, motionMask, playerMinArea } from "./analyze";
+import { classifyHeuristic, courtRatio } from "./analyze";
 import { findYellowBlobs, trackBalls } from "./ballTrack";
 import { callFromPhone } from "./courtCall";
-import { exchangesAcrossNet, segmentRallies } from "./rallies";
-import { attributeHit, findTeammate, reidentify, type Mark } from "./teammates";
 import type { Pt } from "./homography";
+import { ballCrossedNet, netLineFromCorners } from "./netLine";
+import { PlayerTracker, roleOf, shotsFromWrists, trackAtPoint, type PlayerTrack } from "./playerTrack";
+import { nearestWrist } from "./poseGeom";
+import { detectionFromPose, loadMoveNet, POSE_MODEL, type PoseSource } from "./poseModel";
+import { keepExchange, segmentExchanges } from "./rallies";
 import { callRally } from "./rallyOutcome";
 import type { ErrorCause, ErrorReason, Hand, ShotOutcome, ShotType, Sport, UnclassifiedSegment } from "./types";
 
@@ -91,164 +94,178 @@ export async function analyzeVideoElement(options: {
   log.push(
     covered < duration - 1
       ? `Sul telefono analizzo i primi ${Math.round(covered / 60)} minuti. Il resto resta non classificato.`
-      : "Prima i giocatori, poi la palla a 10 fotogrammi al secondo intorno ai colpi.",
+      : "Prima le quattro persone, poi la palla a 10 fotogrammi al secondo intorno ai colpi.",
   );
   onProgress(2, log[0]);
 
-  let previous: Uint8ClampedArray | null = null;
-  const samples: {
-    t: number;
-    playerEnergy: number;
-    ballSeen: boolean;
-    playerX: number | null;
-    playerY: number | null;
-    mateX: number | null;
-    mateY: number | null;
-    ballX: number | null;
-    ballY: number | null;
-  }[] = [];
-  let courtSum = 0;
-  let frames = 0;
-  let sticky: { x: number; y: number } | null = hint;
-  let shirt: Mark | null = null;
-
-  for (let time = 0.15; time < covered; time += COARSE_STEP) {
-    if (signal?.aborted) throw new DOMException("Analisi annullata", "AbortError");
-    await waitSeek(video, time);
-    context.drawImage(video, 0, 0, COARSE_W, COARSE_H);
-    const frame = context.getImageData(0, 0, COARSE_W, COARSE_H).data;
-    courtSum += courtRatio(frame);
-    frames += 1;
-    if (!shirt && hint) shirt = { x: hint.x, y: hint.y, ...pixelColor(frame, COARSE_W, COARSE_H, hint.x, hint.y) };
-    if (previous) {
-      const blobs = extractBlobs(motionMask(previous, frame), COARSE_W, COARSE_H);
-      const minArea = playerMinArea(COARSE_W, COARSE_H);
-      const players = blobs.players.filter((blob) => blob.area >= minArea);
-      const marks: Mark[] = players.map((blob) => ({ x: blob.x, y: blob.y, ...pixelColor(frame, COARSE_W, COARSE_H, blob.x, blob.y) }));
-      const player: Mark | null = shirt ? reidentify(marks, shirt) : null;
-      if (player && shirt) {
-        sticky = { x: player.x, y: player.y };
-        shirt = { ...shirt, x: player.x, y: player.y };
-      }
-      const mate = sticky ? findTeammate(players, sticky) : null;
-      const matched = player ? players.find((blob) => blob.x === player.x && blob.y === player.y) : null;
-      const energy = matched ? Math.min(1, matched.area / (minArea * 2.5)) : 0;
-      samples.push({
-        t: time,
-        playerEnergy: energy,
-        ballSeen: false,
-        playerX: player?.x ?? sticky?.x ?? null,
-        playerY: player?.y ?? sticky?.y ?? null,
-        mateX: mate?.x ?? null,
-        mateY: mate?.y ?? null,
-        ballX: null,
-        ballY: null,
-      });
-    }
-    previous = new Uint8ClampedArray(frame);
-    if (frames % 8 === 0) {
-      onProgress(Math.min(55, Math.round((time / covered) * 55)), `Giocatori ${Math.round(time)}s`);
-      await new Promise((resolve) => window.setTimeout(resolve, 0));
-    }
+  const net = options.corners && options.corners.length === 4 ? netLineFromCorners(options.corners) : null;
+  let pose: PoseSource | null = null;
+  try {
+    onProgress(4, "Carico MoveNet, licenza Apache-2.0.");
+    pose = await loadMoveNet();
+    log.push(
+      `${POSE_MODEL.name}, ${POSE_MODEL.license}, circa ${POSE_MODEL.weightsMb} MB. Resta sul telefono. Velocità pubblicata: ${POSE_MODEL.phoneFps.iphone12} fps su iPhone 12, ${POSE_MODEL.phoneFps.pixel5} fps su Pixel 5.`,
+    );
+  } catch {
+    log.push("Il modello delle persone non si è caricato. Non assegno i colpi a nessuno.");
   }
 
-  const greenMean = frames ? courtSum / frames : 0;
-  const impacts = detectImpacts(samples, { minEnergy: 0.42, minGap: 0.9 }).map((impact) => {
-    const sample = samples.find((item) => item.t === impact.t);
-    return { ...impact, energy: impact.energy, playerY: impact.playerY, mateX: sample?.mateX ?? null, mateY: sample?.mateY ?? null };
-  });
-  const rallies = exchangesAcrossNet(segmentRallies(impacts, 3.2));
-  const courtVisible = greenMean >= 0.08;
-  log.push(
-    courtVisible
-      ? "Vedo il campo, verde o blu. Senza un contatto chiaro l'esito resta da verificare."
-      : "Il campo non è abbastanza visibile. I colpi, se ci sono, hanno confidenza bassa.",
+  let courtSum = 0;
+  let frames = 0;
+  const tracker = new PlayerTracker();
+  const tracked: Array<{ t: number; people: PlayerTrack[] }> = [];
+
+  try {
+    for (let time = 0.15; time < covered; time += COARSE_STEP) {
+      if (signal?.aborted) throw new DOMException("Analisi annullata", "AbortError");
+      await waitSeek(video, time);
+      context.drawImage(video, 0, 0, COARSE_W, COARSE_H);
+      const frame = context.getImageData(0, 0, COARSE_W, COARSE_H).data;
+      courtSum += courtRatio(frame);
+      frames += 1;
+      let people: PlayerTrack[] = [];
+      if (pose) {
+        try {
+          const poses = await pose.detect(canvas);
+          const dets = poses
+            .map((item) => detectionFromPose(item, frame, COARSE_W, COARSE_H, net))
+            .filter((item): item is NonNullable<typeof item> => item != null);
+          people = tracker.step(dets);
+        } catch {
+          people = tracker.step([]);
+        }
+      }
+      tracked.push({ t: time, people });
+      if (frames % 8 === 0) {
+        onProgress(Math.min(55, Math.round((time / covered) * 55)), `Giocatori ${Math.round(time)}s`);
+        await new Promise((resolve) => window.setTimeout(resolve, 0));
+      }
+    }
+  } finally {
+    pose?.close();
+  }
+
+  const votes = new Map<number, number>();
+  if (hint) {
+    for (const frame of tracked.slice(0, 8)) {
+      const id = trackAtPoint(frame.people, hint);
+      if (id == null) continue;
+      votes.set(id, (votes.get(id) ?? 0) + 1);
+    }
+  }
+  const selfId = [...votes.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+  const selfSide = tracked.flatMap((frame) => frame.people).find((person) => person.id === selfId)?.side ?? 0;
+  const wristShots = shotsFromWrists(
+    tracked.map((frame) => ({
+      t: frame.t,
+      people: frame.people.map((person) => ({
+        id: person.id,
+        side: person.side,
+        wrists: person.wrists,
+        x: person.box.x,
+        y: person.box.y,
+      })),
+    })),
   );
-  log.push(`Scambi dopo il servizio: ${rallies.length}. Colpi: ${impacts.length}.`);
+  const rallies = segmentExchanges(wristShots);
+  const greenMean = frames ? courtSum / frames : 0;
+  const courtVisible = greenMean >= 0.08;
+  log.push(selfId == null ? "Il tocco non ha agganciato una persona. I colpi restano da verificare." : `Il tocco segue la traccia ${selfId}, non chi si muove di più.`);
+  log.push(net ? "La rete è quella dei quattro angoli, anche se inquadrata di lato." : "Senza i quattro angoli non decido se la palla ha passato la rete.");
+  log.push(`Candidati scambio: ${rallies.length}. Colpi di racchetta: ${wristShots.length}.`);
 
   canvas.width = FINE_W;
   canvas.height = FINE_H;
   const ballByImpact = new Map<number, { x: number; y: number } | null>();
   const flightByImpact = new Map<number, Array<{ t: number; x: number; y: number }>>();
-  const touchByImpact = new Map<number, boolean | null>();
   const whoByImpact = new Map<number, "self" | "mate" | "opponent" | "unknown">();
+  const idByImpact = new Map<number, number | null>();
+  const touchByImpact = new Map<number, boolean | null>();
   let ballFixes = 0;
   let fineFrames = 0;
+
+  const peopleAt = (time: number) => {
+    let best: PlayerTrack[] = [];
+    let bestGap = Infinity;
+    for (const frame of tracked) {
+      const gap = Math.abs(frame.t - time);
+      if (gap < bestGap) {
+        bestGap = gap;
+        best = frame.people;
+      }
+    }
+    return bestGap <= 0.35 ? best : [];
+  };
+
   for (const rally of rallies) {
     for (const impact of rally) {
       if (signal?.aborted) throw new DOMException("Analisi annullata", "AbortError");
       const start = Math.max(0, impact.t - 0.3);
       const end = Math.min(covered, impact.t + POST_SHOT);
       const observations = [];
-      const bodies: Array<{ t: number; self: { x: number; y: number } | null; mate: { x: number; y: number } | null; opponents: { x: number; y: number }[] }> = [];
-      let prevFine: Uint8ClampedArray | null = null;
       for (let time = start; time <= end; time += FINE_STEP) {
         await waitSeek(video, time);
         context.drawImage(video, 0, 0, FINE_W, FINE_H);
         const frame = context.getImageData(0, 0, FINE_W, FINE_H).data;
-        const yellow = findYellowBlobs(frame, FINE_W, FINE_H, time);
-        if (prevFine) {
-          const blobs = extractBlobs(motionMask(prevFine, frame), FINE_W, FINE_H);
-          const minArea = playerMinArea(FINE_W, FINE_H);
-          const players = blobs.players.filter((blob) => blob.area >= minArea);
-          const marks: Mark[] = players.map((blob) => ({ x: blob.x, y: blob.y, ...pixelColor(frame, FINE_W, FINE_H, blob.x, blob.y) }));
-          const locked = shirt ? reidentify(marks, shirt) : null;
-          if (locked && shirt) shirt = { ...shirt, x: locked.x, y: locked.y };
-          const self = locked;
-          const mate = self ? findTeammate(players, self) : null;
-          const opponents = players.filter((blob) => {
-            if (self && Math.hypot(blob.x - self.x, blob.y - self.y) < 0.05) return false;
-            if (mate && Math.hypot(blob.x - mate.x, blob.y - mate.y) < 0.05) return false;
-            return self ? Math.abs(blob.y - self.y) >= 0.2 : true;
-          });
-          bodies.push({ t: time, self, mate, opponents });
-        }
-        observations.push(yellow);
-        prevFine = new Uint8ClampedArray(frame);
+        observations.push(findYellowBlobs(frame, FINE_W, FINE_H, time));
         fineFrames += 1;
       }
-      const tracked = trackBalls(observations, FINE_W);
-      const fixes = tracked.filter((item): item is { t: number; x: number; y: number } => item != null);
+      const fixes = trackBalls(observations, FINE_W).filter((item): item is { t: number; x: number; y: number } => item != null);
       ballFixes += fixes.length;
       const atImpact = fixes.reduce<{ t: number; x: number; y: number } | null>((best, item) => {
-        if (!best) return item;
-        return Math.abs(item.t - impact.t) < Math.abs(best.t - impact.t) ? item : best;
+        if (!best || Math.abs(item.t - impact.t) < Math.abs(best.t - impact.t)) return item;
+        return best;
       }, null);
       ballByImpact.set(impact.t, atImpact);
       flightByImpact.set(impact.t, fixes);
-      const nearBody = bodies.find((body) => Math.abs(body.t - impact.t) < 0.16);
-      const ballNow = atImpact;
-      whoByImpact.set(
-        impact.t,
-        attributeHit(ballNow, nearBody?.self ?? (impact.playerX != null ? { x: impact.playerX, y: impact.playerY ?? 0.7 } : null), nearBody?.mate ?? null, nearBody?.opponents ?? []),
-      );
-      const laterTouch = bodies.some((body) => {
-        if (body.t < impact.t + 0.25) return false;
-        const ball = fixes.find((item) => Math.abs(item.t - body.t) < 0.12);
-        if (!ball) return false;
-        const people = body.opponents;
-        return people.some((person) => Math.hypot(person.x - ball.x, person.y - ball.y) < 0.16);
+      const near = peopleAt(impact.t);
+      const byWrist = atImpact ? nearestWrist(atImpact, near.map((person) => ({ id: person.id, wrists: person.wrists }))) : null;
+      const hitterId = byWrist ?? (atImpact ? null : impact.trackId);
+      idByImpact.set(impact.t, hitterId);
+      const hitter = near.find((person) => person.id === hitterId) ?? null;
+      whoByImpact.set(impact.t, hitter ? roleOf(hitter.id, selfId, hitter.side, selfSide) : "unknown");
+      const laterTouch = fixes.some((ball) => {
+        if (ball.t < impact.t + 0.25) return false;
+        const around = peopleAt(ball.t);
+        const id = nearestWrist(ball, around.map((person) => ({ id: person.id, wrists: person.wrists })), 0.1);
+        if (id == null || id === hitterId) return false;
+        const other = around.find((person) => person.id === id);
+        return other ? roleOf(other.id, selfId, other.side, selfSide) === "opponent" : false;
       });
       touchByImpact.set(impact.t, fixes.length >= 4 ? laterTouch : null);
     }
     onProgress(90, "Palla sui finali di scambio");
     await new Promise((resolve) => window.setTimeout(resolve, 0));
   }
-  log.push(fineFrames ? `Palla accettata in ${ballFixes} fotogrammi fini su ${fineFrames}, non sul rumore.` : "Nessun finale riletto.");
+  log.push(fineFrames ? `Palla accettata in ${ballFixes} fotogrammi fini su ${fineFrames}.` : "Nessun finale riletto.");
+
+  const kept = rallies.filter((rally) => {
+    const flight = rally.flatMap((impact) => flightByImpact.get(impact.t) ?? []);
+    const crossed = net && flight.length >= 4 ? ballCrossedNet(flight, net) : null;
+    return keepExchange(rally, crossed);
+  });
 
   const shots: BrowserShotDraft[] = [];
-  rallies.forEach((rally, rallyIndex) => {
-    const inputs = rally.map((impact, index) => {
-      const nextT = rally[index + 1]?.t ?? impact.t + POST_SHOT;
+  kept.forEach((rally, rallyIndex) => {
+    const seen = new Set<string>();
+    const unique = rally.filter((impact) => {
+      const id = idByImpact.get(impact.t);
+      if (id == null) return false;
+      const key = `${id}:${Math.round(impact.t * 8)}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+    const inputs = unique.map((impact, index) => {
+      const nextT = unique[index + 1]?.t ?? impact.t + POST_SHOT;
       const flight = (flightByImpact.get(impact.t) ?? []).filter((point) => point.t >= impact.t && point.t < nextT);
       const who = whoByImpact.get(impact.t) ?? "unknown";
-      const hitter: 1 | 2 = who === "opponent" ? 2 : 1;
-      const previous = index > 0 ? rally[index - 1] : null;
+      const previous = index > 0 ? unique[index - 1] : null;
       const gap = previous ? impact.t - previous.t : 1.2;
       const pressured = gap < 0.55;
       return {
         t: impact.t,
-        hitter,
+        hitter: who === "opponent" ? 2 as const : 1 as const,
         flight,
         pressured,
         comfortable: !pressured && gap >= 0.8,
@@ -269,16 +286,17 @@ export async function analyzeVideoElement(options: {
       });
       if (phone?.reliable) calls[calls.length - 1] = phone;
     }
-    rally.forEach((impact, index) => {
+    unique.forEach((impact, index) => {
+      const who = inputs[index]?.who ?? "unknown";
       const guess = classifyHeuristic({
         sport,
         hand,
         indexInRally: index,
-        imageX: impact.playerX ?? 0.5,
-        imageY: impact.playerY ?? 0.7,
-        ballX: impact.ballX,
-        ballY: impact.ballY,
-        heightProxy: 1 - (impact.playerY ?? 0.75),
+        imageX: impact.x,
+        imageY: impact.y,
+        ballX: ballByImpact.get(impact.t)?.x ?? null,
+        ballY: ballByImpact.get(impact.t)?.y ?? null,
+        heightProxy: 1 - impact.y,
         courtVisible,
       });
       const call = calls[index];
@@ -287,18 +305,18 @@ export async function analyzeVideoElement(options: {
         tImpact: impact.t,
         type: guess.type,
         bodySide: guess.bodySide,
-        impactX: impact.playerX ?? 0.5,
-        impactY: Math.min(0.95, Math.max(0.05, 1 - (impact.playerY ?? 0.7))),
-        landX: impact.ballX ?? impact.playerX ?? 0.5,
-        landY: impact.ballY != null ? Math.min(0.95, Math.max(0.05, 1 - impact.ballY)) : 0.6,
+        impactX: impact.x,
+        impactY: Math.min(0.95, Math.max(0.05, 1 - impact.y)),
+        landX: ballByImpact.get(impact.t)?.x ?? impact.x,
+        landY: ballByImpact.get(impact.t) ? Math.min(0.95, Math.max(0.05, 1 - (ballByImpact.get(impact.t)?.y ?? 0.4))) : 0.6,
         impactHeight: 1,
         outcome: call?.outcome ?? "unclassified",
         errorReason: call?.errorReason ?? null,
         errorCause: call?.errorCause ?? null,
-        team: inputs[index]?.who === "opponent" ? 2 : 1,
-        who: inputs[index]?.who ?? "unknown",
+        team: who === "opponent" ? 2 : 1,
+        who,
         situation: "baseline",
-        confidence: Math.min(guess.confidence, call?.confidence ?? guess.confidence, inputs[index]?.who === "unknown" ? 0.4 : 1),
+        confidence: Math.min(guess.confidence, call?.confidence ?? guess.confidence, who === "unknown" ? 0.4 : 1),
         serveNumber: guess.type === "serve" ? 1 : null,
         note: call?.note ?? guess.note,
       });
@@ -331,13 +349,6 @@ export async function analyzeVideoElement(options: {
   }
 
   onProgress(100, "Report pronto.");
-
-function pixelColor(frame: Uint8ClampedArray, width: number, height: number, x: number, y: number): { r: number; g: number; b: number } {
-  const px = Math.min(width - 1, Math.max(0, Math.round(x * (width - 1))));
-  const py = Math.min(height - 1, Math.max(0, Math.round(y * (height - 1))));
-  const index = (py * width + px) * 4;
-  return { r: frame[index], g: frame[index + 1], b: frame[index + 2] };
-}
   return {
     shots,
     segments,

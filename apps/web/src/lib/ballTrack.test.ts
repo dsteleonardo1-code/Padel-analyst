@@ -31,6 +31,14 @@ describe("ball track", () => {
     expect(ballSeenFraction(frames, 640)).toBeLessThan(0.02);
   });
 
+  it("ignores a yellow billboard that does not move", () => {
+    const frames: BallObs[][] = [];
+    for (let index = 0; index < 30; index += 1) {
+      frames.push([{ t: index * 0.1, x: 0.12, y: 0.2, area: 80, roundness: 0.95, yellow: 0.98 }]);
+    }
+    expect(ballSeenFraction(frames, 640)).toBe(0);
+  });
+
   it("follows a yellow ball that moves smoothly at 10 fps", () => {
     const frames: BallObs[][] = [];
     for (let index = 0; index < 20; index += 1) {

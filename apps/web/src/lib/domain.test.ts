@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildAdvice } from "./advice";
 import { buildTaggedShot, matchRating, phaseErrors, pressureErrors, previousSheet, shotZone, sidePoints, topPriorities, typeBoard, zoneBoard } from "./analyst";
-import { classifyHeuristic, courtRatio, detectImpacts, extractBlobs, greenRatio, groupByGap, motionMask } from "./analyze";
+import { classifyHeuristic, courtRatio, detectImpacts, extractBlobs, greenRatio, groupByGap, motionMask, playerMinArea } from "./analyze";
 import { clipWindow, exampleImpact } from "./clips";
 import { buildExampleData } from "./examples";
 import { judgeOutcome } from "./outcome";
@@ -241,6 +241,8 @@ describe("browser vision helpers", () => {
     expect(weak.confidence).toBeLessThanOrEqual(0.32);
     expect(greenRatio(solid(4, 4, () => [20, 140, 40]))).toBe(1);
     expect(courtRatio(solid(4, 4, () => [30, 70, 160]))).toBe(1);
+    expect(playerMinArea(96, 54)).toBe(24);
+    expect(playerMinArea(640, 360)).toBeGreaterThan(200);
   });
 });
 

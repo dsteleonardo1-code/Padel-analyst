@@ -40,6 +40,11 @@ export function motionMask(prev: Uint8ClampedArray, curr: Uint8ClampedArray, thr
   return mask;
 }
 
+/** Player blobs were tuned at 96×54. Scale the minimum area with the frame. */
+export function playerMinArea(width: number, height: number): number {
+  return Math.max(24, Math.round((24 * width * height) / (96 * 54)));
+}
+
 export function isCourtColor(r: number, g: number, b: number): boolean {
   const green = g > 60 && g > r * 1.12 && g > b * 1.02;
   const blue = b > 75 && b > r * 1.25 && b >= g * 0.9 && r < 120 && g > 30;

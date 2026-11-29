@@ -146,9 +146,6 @@ export function decidePoint(facts: PointFacts): {
   if (!facts.opponentTouched && illegal) {
     return miss(facts, facts.ball === "glass_direct" ? "direct_wall" : facts.ball === "net" ? "net" : "long");
   }
-  if (facts.opponentTouched && facts.ball === "unknown") {
-    return miss(facts, "long");
-  }
   if (facts.ball === "unknown") {
     return {
       outcome: "unclassified",
@@ -213,8 +210,22 @@ export function inferEnd(flight: FlightSample[], space: CourtSpace): BallEnd {
 }
 
 export function callRally(shots: RallyShotInput[], space: CourtSpace = "court"): RallyShotCall[] {
-  return shots.map((shot, index) => {
-    const last = index === shots.length - 1;
+  const judged = shots.map((shot, index) => judgeShot(shot, index, shots.length));
+  if (space !== "image") return judged;
+  return judged.map((call) => ({
+    outcome: "unclassified" as const,
+    errorReason: null,
+    errorCause: null,
+    inOut: "unknown" as const,
+    lastHitter: null,
+    isLast: call.isLast,
+    confidence: 0.36,
+    note: "Senza i quattro angoli del campo l'esito è da verificare.",
+  }));
+}
+
+function judgeShot(shot: RallyShotInput, index: number, count: number): RallyShotCall {
+    const last = index === count - 1;
     const flight = shot.flight.filter((point) => Number.isFinite(point.x) && Number.isFinite(point.y));
     if (!last) {
       return {
@@ -224,7 +235,7 @@ export function callRally(shots: RallyShotInput[], space: CourtSpace = "court"):
         inOut: "in",
         lastHitter: null,
         isLast: false,
-        confidence: cap(0.62, space),
+        confidence: 0.62,
         note: "C'è un colpo dopo: la palla è tornata.",
       };
     }
@@ -240,7 +251,7 @@ export function callRally(shots: RallyShotInput[], space: CourtSpace = "court"):
         note: "Palla non seguita dopo il colpo. Esito da verificare.",
       };
     }
-    const ball = shot.ball ?? inferEnd(flight, space);
+    const ball = shot.ball ?? inferEnd(flight, "court");
     const pressured = shot.pressure ? isPressured(shot.pressure) : Boolean(shot.pressured);
     const comfortable = shot.comfortable ?? (shot.pressure ? isComfortable(shot.pressure) : !pressured);
     const touch = shot.opponentTouched;
@@ -265,16 +276,10 @@ export function callRally(shots: RallyShotInput[], space: CourtSpace = "court"):
     }
     return {
       ...decision,
-      confidence: cap(decision.confidence, space),
+      confidence: decision.confidence,
       lastHitter: decision.outcome === "winner" ? shot.hitter : decision.outcome === "neutral" ? null : shot.hitter,
       isLast: true,
     };
-  });
-}
-
-function cap(confidence: number, space: CourtSpace): number {
-  if (space === "image") return Math.min(confidence, 0.46);
-  return confidence;
 }
 
 function sample(points: Array<[number, number, FlightSample["glass"]]>): FlightSample[] {

@@ -81,7 +81,18 @@ export function trackBalls(frames: BallObs[][], frameWidth = 640): Array<BallFix
     hits += 1;
     out.push(hits >= 3 ? { t: best.t, x: best.x, y: best.y } : null);
   }
-  return out;
+  return dropStatic(out);
+}
+
+/** A yellow sign that never moves is not the ball. */
+function dropStatic(fixes: Array<BallFix | null>, minTravel = 0.03): Array<BallFix | null> {
+  const seen = fixes.filter((item): item is BallFix => item != null);
+  if (seen.length < 2) return fixes;
+  const origin = seen[0];
+  let travel = 0;
+  for (const point of seen) travel = Math.max(travel, Math.hypot(point.x - origin.x, point.y - origin.y));
+  if (travel >= minTravel) return fixes;
+  return fixes.map(() => null);
 }
 
 export function ballSeenFraction(frames: BallObs[][], frameWidth = 640): number {

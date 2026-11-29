@@ -3,6 +3,34 @@ export interface Body {
   y: number;
 }
 
+export interface Mark extends Body {
+  r: number;
+  g: number;
+  b: number;
+}
+
+function colorGap(a: Mark, b: Mark): number {
+  return Math.hypot(a.r - b.r, a.g - b.g, a.b - b.b) / 441;
+}
+
+/** Stay on the tapped shirt. A louder nearby player with another colour is not you. */
+export function reidentify(candidates: Mark[], lock: Mark): Mark | null {
+  let best: Mark | null = null;
+  let bestScore = Infinity;
+  for (const cand of candidates) {
+    const color = colorGap(cand, lock);
+    if (color > 0.22) continue;
+    const place = Math.hypot(cand.x - lock.x, cand.y - lock.y);
+    if (place > 0.28) continue;
+    const score = color * 1.6 + place;
+    if (score < bestScore) {
+      best = cand;
+      bestScore = score;
+    }
+  }
+  return best;
+}
+
 /** The other player on the same baseline as the tapped one. Same shirt colour is fine. */
 export function findTeammate(players: Body[], self: Body): Body | null {
   const others = players.filter((player) => Math.hypot(player.x - self.x, player.y - self.y) > 0.05);

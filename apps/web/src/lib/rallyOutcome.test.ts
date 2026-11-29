@@ -7,6 +7,12 @@ describe("Premier Padel point", () => {
     const call = callRally([{ ...shot!.input, opponentTouched: null }], "court")[0];
     expect(call.outcome).toBe("unclassified");
     expect(call.note).toContain("Da verificare");
+    const unknown = callRally([{ ...shot!.input, opponentTouched: true, ball: "unknown" }], "court")[0];
+    expect(unknown.outcome).toBe("unclassified");
+    expect(unknown.errorReason).not.toBe("long");
+    const hidden = callRally([shot!.input], "image")[0];
+    expect(hidden.outcome).toBe("unclassified");
+    expect(hidden.note).toContain("quattro angoli");
     expect(call.confidence).toBeLessThan(0.5);
   });
 

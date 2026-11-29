@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { segmentRallies } from "./rallies";
+import { exchangesAcrossNet, segmentRallies } from "./rallies";
 
 describe("rally cuts", () => {
   it("drops the bounces before the serve and still splits on a pause", () => {
@@ -17,5 +17,11 @@ describe("rally cuts", () => {
     expect(groups[0][0].t).toBe(2.2);
     expect(groups[1][0].t).toBe(10.4);
     expect(groups[0]).toHaveLength(2);
+    const kept = exchangesAcrossNet([
+      [{ t: 1, energy: 0.4, playerY: 0.8 }, { t: 1.4, energy: 0.42, playerY: 0.78 }],
+      [{ t: 3, energy: 0.8, playerY: 0.82 }, { t: 4.2, energy: 0.7, playerY: 0.3 }],
+    ]);
+    expect(kept).toHaveLength(1);
+    expect(kept[0][0].t).toBe(3);
   });
 });

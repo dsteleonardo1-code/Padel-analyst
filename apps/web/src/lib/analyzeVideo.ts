@@ -1,8 +1,8 @@
-import { classifyHeuristic, courtRatio, detectImpacts, extractBlobs, motionMask, nearestBlob } from "./analyze";
+import { classifyHeuristic, courtRatio, detectImpacts, extractBlobs, motionMask, playerMinArea } from "./analyze";
 import { findYellowBlobs, trackBalls } from "./ballTrack";
 import { callFromPhone } from "./courtCall";
-import { segmentRallies } from "./rallies";
-import { attributeHit, findTeammate } from "./teammates";
+import { exchangesAcrossNet, segmentRallies } from "./rallies";
+import { attributeHit, findTeammate, reidentify, type Mark } from "./teammates";
 import type { Pt } from "./homography";
 import { callRally } from "./rallyOutcome";
 import type { ErrorCause, ErrorReason, Hand, ShotOutcome, ShotType, Sport, UnclassifiedSegment } from "./types";
@@ -110,6 +110,7 @@ export async function analyzeVideoElement(options: {
   let courtSum = 0;
   let frames = 0;
   let sticky: { x: number; y: number } | null = hint;
+  let shirt: Mark | null = null;
 
   for (let time = 0.15; time < covered; time += COARSE_STEP) {
     if (signal?.aborted) throw new DOMException("Analisi annullata", "AbortError");
@@ -118,12 +119,20 @@ export async function analyzeVideoElement(options: {
     const frame = context.getImageData(0, 0, COARSE_W, COARSE_H).data;
     courtSum += courtRatio(frame);
     frames += 1;
+    if (!shirt && hint) shirt = { x: hint.x, y: hint.y, ...pixelColor(frame, COARSE_W, COARSE_H, hint.x, hint.y) };
     if (previous) {
       const blobs = extractBlobs(motionMask(previous, frame), COARSE_W, COARSE_H);
-      const player = nearestBlob(blobs.players, sticky, hint);
-      if (player) sticky = { x: player.x, y: player.y };
-      const mate = sticky ? findTeammate(blobs.players, sticky) : null;
-      const energy = player ? Math.min(1, player.area / 70) : 0;
+      const minArea = playerMinArea(COARSE_W, COARSE_H);
+      const players = blobs.players.filter((blob) => blob.area >= minArea);
+      const marks: Mark[] = players.map((blob) => ({ x: blob.x, y: blob.y, ...pixelColor(frame, COARSE_W, COARSE_H, blob.x, blob.y) }));
+      const player: Mark | null = shirt ? reidentify(marks, shirt) : null;
+      if (player && shirt) {
+        sticky = { x: player.x, y: player.y };
+        shirt = { ...shirt, x: player.x, y: player.y };
+      }
+      const mate = sticky ? findTeammate(players, sticky) : null;
+      const matched = player ? players.find((blob) => blob.x === player.x && blob.y === player.y) : null;
+      const energy = matched ? Math.min(1, matched.area / (minArea * 2.5)) : 0;
       samples.push({
         t: time,
         playerEnergy: energy,
@@ -148,7 +157,7 @@ export async function analyzeVideoElement(options: {
     const sample = samples.find((item) => item.t === impact.t);
     return { ...impact, energy: impact.energy, playerY: impact.playerY, mateX: sample?.mateX ?? null, mateY: sample?.mateY ?? null };
   });
-  const rallies = segmentRallies(impacts, 3.2);
+  const rallies = exchangesAcrossNet(segmentRallies(impacts, 3.2));
   const courtVisible = greenMean >= 0.08;
   log.push(
     courtVisible
@@ -180,9 +189,14 @@ export async function analyzeVideoElement(options: {
         const yellow = findYellowBlobs(frame, FINE_W, FINE_H, time);
         if (prevFine) {
           const blobs = extractBlobs(motionMask(prevFine, frame), FINE_W, FINE_H);
-          const self = nearestBlob(blobs.players, hint, hint);
-          const mate = self ? findTeammate(blobs.players, self) : null;
-          const opponents = blobs.players.filter((blob) => {
+          const minArea = playerMinArea(FINE_W, FINE_H);
+          const players = blobs.players.filter((blob) => blob.area >= minArea);
+          const marks: Mark[] = players.map((blob) => ({ x: blob.x, y: blob.y, ...pixelColor(frame, FINE_W, FINE_H, blob.x, blob.y) }));
+          const locked = shirt ? reidentify(marks, shirt) : null;
+          if (locked && shirt) shirt = { ...shirt, x: locked.x, y: locked.y };
+          const self = locked;
+          const mate = self ? findTeammate(players, self) : null;
+          const opponents = players.filter((blob) => {
             if (self && Math.hypot(blob.x - self.x, blob.y - self.y) < 0.05) return false;
             if (mate && Math.hypot(blob.x - mate.x, blob.y - mate.y) < 0.05) return false;
             return self ? Math.abs(blob.y - self.y) >= 0.2 : true;
@@ -212,7 +226,7 @@ export async function analyzeVideoElement(options: {
         if (body.t < impact.t + 0.25) return false;
         const ball = fixes.find((item) => Math.abs(item.t - body.t) < 0.12);
         if (!ball) return false;
-        const people = [...(body.mate ? [body.mate] : []), ...body.opponents];
+        const people = body.opponents;
         return people.some((person) => Math.hypot(person.x - ball.x, person.y - ball.y) < 0.16);
       });
       touchByImpact.set(impact.t, fixes.length >= 4 ? laterTouch : null);
@@ -317,6 +331,13 @@ export async function analyzeVideoElement(options: {
   }
 
   onProgress(100, "Report pronto.");
+
+function pixelColor(frame: Uint8ClampedArray, width: number, height: number, x: number, y: number): { r: number; g: number; b: number } {
+  const px = Math.min(width - 1, Math.max(0, Math.round(x * (width - 1))));
+  const py = Math.min(height - 1, Math.max(0, Math.round(y * (height - 1))));
+  const index = (py * width + px) * 4;
+  return { r: frame[index], g: frame[index + 1], b: frame[index + 2] };
+}
   return {
     shots,
     segments,

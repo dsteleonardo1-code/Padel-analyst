@@ -5,7 +5,7 @@ import { formatDate } from "@/lib/format";
 import { shotLabel } from "@/lib/i18n";
 import { gifted, isOnProfile, playerShots, summarize } from "@/lib/stats";
 import { useStore } from "@/components/Store";
-import { Card, ExampleMark, Select } from "@/components/ui";
+import { Card, Select } from "@/components/ui";
 
 export default function ComparePage() {
   const { state } = useStore();
@@ -37,7 +37,7 @@ export default function ComparePage() {
           setRightId("");
         }}>
           {savedPlayers.map((player) => (
-            <option key={player.id} value={player.id}>{player.name}{player.example ? " (ESEMPIO)" : ""}</option>
+            <option key={player.id} value={player.id}>{player.name}</option>
           ))}
         </Select>
       </label>
@@ -51,7 +51,6 @@ export default function ComparePage() {
       </div>
       {left && right && left.id !== right.id ? (
         <Card>
-          {(left.example || right.example) && <ExampleMark />}
           <table className="mt-3 w-full text-sm">
             <thead>
               <tr className="text-left text-mute">

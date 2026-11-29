@@ -165,7 +165,7 @@ export function ClipRail({ shots, videoUrl, example, rallies = [] }: { shots: Sh
                 {thumbs[shot.id] ? (
                   <img src={thumbs[shot.id]} alt="" className="h-full w-full object-cover" />
                 ) : (
-                  <span className="grid h-full place-items-center text-[11px] text-mute">{example ? "ESEMPIO" : "…"}</span>
+                  <span className="grid h-full place-items-center text-[11px] text-mute">…</span>
                 )}
                 <Play size={16} className="absolute bottom-2 right-2 rounded-full bg-black/70 p-1 text-lime" />
               </span>

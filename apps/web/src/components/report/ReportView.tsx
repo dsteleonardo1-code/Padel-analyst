@@ -496,7 +496,6 @@ export function ReportView({
                 {shot.errorCause ? causeLabel[shot.errorCause] : ""}
                 {shot.pressured ? " · pressione" : ""}
                 {shot.manuallyCorrected ? " · a mano" : ` · ${Math.round(shot.confidence * 100)}%`}
-                {shot.example ? " · ESEMPIO" : ""}
               </p>
             </article>
           </li>
@@ -624,7 +623,7 @@ async function shareImage(card: {
   });
   ctx.fillStyle = "#d6ff3f";
   ctx.font = "700 28px sans-serif";
-  const marks = [card.example ? "ESEMPIO" : "", card.manual ? "TAG MANUALE" : ""].filter(Boolean).join("  ·  ");
+  const marks = [card.manual ? "TAG MANUALE" : ""].filter(Boolean).join("  ·  ");
   if (marks) ctx.fillText(marks, 72, 1180);
   ctx.fillStyle = "#f4efe4";
   ctx.font = "600 32px sans-serif";

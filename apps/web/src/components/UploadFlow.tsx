@@ -53,14 +53,6 @@ export function UploadFlow() {
     };
   }, [step, file, example, sport]);
 
-  function openExample() {
-    setExample(true);
-    setFile(null);
-    setHint(null);
-    setError("");
-    setStep("who");
-  }
-
   async function createSheet() {
     const parsed = readPlayerCue(cue);
     const side = parsed.side ?? (hint && hint.x < 0.5 ? "left" : hint ? "right" : null);
@@ -219,9 +211,6 @@ export function UploadFlow() {
               }}
             />
           </label>
-          <button type="button" onClick={openExample} className="press min-h-12 w-full text-sm font-semibold text-lime">
-            Prova con l'esempio
-          </button>
         </section>
       )}
 

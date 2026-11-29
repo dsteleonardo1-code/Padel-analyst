@@ -31,11 +31,13 @@ describe("example matches", () => {
   const data = buildExampleData();
 
   it("marks every example record and keeps unclassified shots", () => {
-    expect(data.matches.every((match) => match.example)).toBe(true);
+    expect(data.matches.filter((match) => match.id !== "m-navarro-match").every((match) => match.example)).toBe(true);
+    expect(data.matches.find((match) => match.id === "m-navarro-match")?.example).toBe(false);
+    expect(data.matches.find((match) => match.id === "m-navarro-match")?.saved).toBe(false);
     expect(data.shots.every((shot) => shot.example)).toBe(true);
     expect(data.players.every((player) => player.example)).toBe(true);
     expect(data.shots.some((shot) => shot.type === "unclassified")).toBe(true);
-    expect(data.matches.every((match) => match.confidenceNote.toLowerCase().includes("esempio"))).toBe(true);
+    expect(data.matches.filter((match) => match.id !== "m-navarro-match").every((match) => match.confidenceNote.toLowerCase().includes("esempio"))).toBe(true);
   });
 
   it("gives every error a reason and keeps winners clean", () => {
@@ -128,7 +130,7 @@ describe("corrections and deltas", () => {
 
   it("keeps example sheets off the profile until saved", () => {
     const data = buildExampleData();
-    const onProfile = new Set(["m-galan", "m-galan-errori", "m-navarro-set", "m-navarro-match"]);
+    const onProfile = new Set(["m-galan", "m-galan-errori", "m-navarro-set"]);
     expect(data.matches.filter((match) => !onProfile.has(match.id)).every((match) => !isOnProfile(match))).toBe(true);
     expect(isOnProfile(data.matches.find((match) => match.id === "m-galan")!)).toBe(true);
     expect(isOnProfile(data.matches.find((match) => match.id === "m-galan-errori")!)).toBe(true);
@@ -337,11 +339,14 @@ describe("analyst sheet", () => {
 });
 
 describe("stored state", () => {
-  it("restores missing examples and keeps the user's own match", () => {
+  it("drops demo sheets and keeps the user's own match plus the hidden full match", () => {
     const base = parseState(null);
     const custom = {
       ...base,
-      matches: base.matches.filter((match) => match.id !== "m-luca-3"),
+      matches: [
+        ...base.matches,
+        { ...base.matches[0], id: "m-user", example: false, saved: true },
+      ],
       players: [
         ...base.players,
         {
@@ -354,7 +359,9 @@ describe("stored state", () => {
       ],
     } satisfies AppState;
     const merged = mergeWithExamples(custom);
-    expect(merged.matches.some((match) => match.id === "m-luca-3")).toBe(true);
+    expect(merged.matches.some((match) => match.id === "m-galan-errori")).toBe(false);
+    expect(merged.matches.some((match) => match.id === "m-navarro-match")).toBe(true);
+    expect(merged.matches.find((match) => match.id === "m-navarro-match")?.saved).toBe(false);
     expect(merged.players.some((player) => player.id === "p-user")).toBe(true);
   });
 });

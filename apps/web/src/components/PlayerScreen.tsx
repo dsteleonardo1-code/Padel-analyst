@@ -9,7 +9,7 @@ import { gifted, matchesForPlayer, playerShots, skillSnapshots, summarize } from
 import { TrendCharts } from "./TrendCharts";
 import { ScoreTrio } from "./ScoreTrio";
 import { useStore } from "./Store";
-import { ExampleMark, Fold } from "./ui";
+import { Fold } from "./ui";
 
 const statusLabel = {
   in_corso: "In corso",
@@ -42,7 +42,6 @@ export function PlayerScreen() {
     <div className="space-y-4 py-4">
       <header>
         <div className="flex items-center gap-2">
-          {player.example && <ExampleMark />}
           <span className="text-xs uppercase tracking-wide text-mute">{sportLabel[player.sport]}</span>
         </div>
         <h1 className="font-display text-3xl font-bold">{player.name}</h1>
@@ -104,7 +103,6 @@ export function PlayerScreen() {
               <Link href={`/partita/?id=${row.match.id}`} className="block rounded-3xl border border-white/10 bg-card p-3">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-sm text-mute">{formatDate(row.match.date)}</span>
-                  {row.match.example && <ExampleMark />}
                 </div>
                 <p className="font-display text-xl font-bold">{row.match.score || "—"}</p>
                 <p className="mt-2 text-sm">

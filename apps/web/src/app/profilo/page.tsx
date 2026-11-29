@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { TrendCharts } from "@/components/TrendCharts";
 import { useStore } from "@/components/Store";
-import { Banner, Button, ExampleMark, Fold, TextField } from "@/components/ui";
+import { Banner, Button, Fold, TextField } from "@/components/ui";
 import { formatDate, uid } from "@/lib/format";
 import { it } from "@/lib/i18n";
 import { previousSheet, sheetDelta, summarizeMatch } from "@/lib/analyst";
@@ -51,7 +51,6 @@ export default function ProfilePage() {
                     <span className="text-sm text-mute">
                       {state.players.find((player) => player.id === row.match.focusPlayerId)?.name ?? "Giocatore"} · {formatDate(row.match.date)}
                     </span>
-                    {row.match.example && <ExampleMark />}
                   </div>
                   <p className="mt-1 text-sm">{row.match.score || row.match.place}</p>
                   <p className="mt-1 font-display text-2xl font-bold">

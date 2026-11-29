@@ -1,6 +1,17 @@
-import { buildExampleData } from "./examples";
+import { buildNavarroFull, buildNavarroSet } from "./navarro-set";
 import { DATA_VERSION } from "./types";
-import type { AppState, Player } from "./types";
+import type { AppState } from "./types";
+
+function hiddenMatchSeed(): Pick<AppState, "players" | "matches" | "rallies" | "shots"> {
+  const player = buildNavarroSet().player;
+  const full = buildNavarroFull();
+  return {
+    players: [player],
+    matches: [full.match],
+    rallies: [],
+    shots: [],
+  };
+}
 
 function withCollections(state: AppState): AppState {
   return {
@@ -15,14 +26,14 @@ function withCollections(state: AppState): AppState {
 export const STORAGE_KEY = "fondocampo.v1";
 
 export function emptyUserState(): AppState {
-  const examples = buildExampleData();
+  const hidden = hiddenMatchSeed();
   return {
     version: DATA_VERSION,
     profile: null,
-    players: examples.players,
-    matches: examples.matches,
-    rallies: examples.rallies,
-    shots: examples.shots,
+    players: hidden.players,
+    matches: hidden.matches,
+    rallies: hidden.rallies,
+    shots: hidden.shots,
     jobs: [],
     clips: [],
     calibrations: [],
@@ -48,24 +59,19 @@ function interruptJobs(state: AppState): AppState {
 }
 
 export function mergeWithExamples(state: AppState): AppState {
-  const examples = buildExampleData();
-  const userPlayers = state.players.filter((player) => !player.example);
-  const userMatches = state.matches.filter((match) => !match.example);
+  const hidden = hiddenMatchSeed();
+  const hiddenIds = new Set(hidden.matches.map((match) => match.id));
+  const userPlayers = state.players.filter((player) => !player.example && !hidden.players.some((item) => item.id === player.id));
+  const userMatches = state.matches.filter((match) => !match.example && !hiddenIds.has(match.id));
   const userMatchIds = new Set(userMatches.map((match) => match.id));
-  const exampleMatchIds = new Set(examples.matches.map((match) => match.id));
-  const keptExampleMatchIds = new Set(
-    state.matches.filter((match) => match.example && exampleMatchIds.has(match.id)).map((match) => match.id),
-  );
-  const replaceExamples = state.version !== DATA_VERSION || keptExampleMatchIds.size !== exampleMatchIds.size;
   const base = withCollections(state);
-  if (!replaceExamples) return interruptJobs({ ...base, version: DATA_VERSION });
   return interruptJobs({
     ...base,
     version: DATA_VERSION,
-    players: [...examples.players, ...userPlayers],
-    matches: [...examples.matches, ...userMatches],
-    rallies: [...examples.rallies, ...base.rallies.filter((rally) => userMatchIds.has(rally.matchId))],
-    shots: [...examples.shots, ...base.shots.filter((shot) => userMatchIds.has(shot.matchId))],
+    players: [...hidden.players, ...userPlayers],
+    matches: [...hidden.matches, ...userMatches],
+    rallies: [...hidden.rallies, ...base.rallies.filter((rally) => userMatchIds.has(rally.matchId))],
+    shots: [...hidden.shots, ...base.shots.filter((shot) => userMatchIds.has(shot.matchId))],
   });
 }
 
@@ -91,22 +97,7 @@ export function saveState(state: AppState): void {
 }
 
 export function resetExamples(state: AppState): AppState {
-  const examples = buildExampleData();
-  const userPlayers: Player[] = state.players.filter((player) => !player.example);
-  const userMatches = state.matches.filter((match) => !match.example);
-  const userIds = new Set(userMatches.map((match) => match.id));
-  return {
-    ...state,
-    version: DATA_VERSION,
-    players: [...examples.players, ...userPlayers],
-    matches: [...examples.matches, ...userMatches],
-    rallies: [...examples.rallies, ...state.rallies.filter((rally) => userIds.has(rally.matchId))],
-    shots: [...examples.shots, ...state.shots.filter((shot) => userIds.has(shot.matchId))],
-    clips: state.clips ?? [],
-    calibrations: state.calibrations ?? [],
-    physical: state.physical ?? [],
-    strips: state.strips ?? [],
-  };
+  return mergeWithExamples(state);
 }
 
 const DB_NAME = "fondocampo";

@@ -164,13 +164,13 @@ export function VideoStage({
         {match.confidenceNote.includes("colpi segnati a mano")
           ? "colpi segnati a mano (prova), non riconoscimento automatico"
           : match.confidenceNote.includes("misurata sul video")
-          ? "Intensità misurata sul video. ESEMPIO, partita intera."
+          ? "Intensità misurata sul video. Partita intera."
           : match.confidenceNote.startsWith("STIMA")
           ? "STIMA · video di terzi, solo prova. Fonte sotto il nome."
           : match.example
             ? match.sport === "padel"
-              ? "ESEMPIO · Mixkit 877, licenza gratuita. Tennis, non la partita."
-              : "ESEMPIO · Mixkit 869, licenza gratuita. Non è la partita."
+              ? "Video di prova Mixkit 877. Tennis, non la partita."
+              : "Video di prova Mixkit 869. Non è la partita."
             : videoUrl
               ? "Video sul telefono."
               : "Nessun video in questo link."}

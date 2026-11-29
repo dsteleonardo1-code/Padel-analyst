@@ -1,10 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { analyzeVideoElement } from "@/lib/analyzeVideo";
-import { formatDate, uid } from "@/lib/format";
+import { uid } from "@/lib/format";
 import { shirtColorName } from "@/lib/analyze";
 import { handLabel, it, sideLabel, sportLabel } from "@/lib/i18n";
 import { openSession, pushMatch, pushPlayer, readJob, readReport, startAnalysis, uploadVideo } from "@/lib/localApi";
@@ -12,7 +11,7 @@ import { loadVideo, saveVideo } from "@/lib/storage";
 import type { AnalysisJob, CourtSide, Hand, Match, Player, Rally, Shot, Sport } from "@/lib/types";
 import { PlayerForm } from "./PlayerForm";
 import { useStore } from "./Store";
-import { Banner, Button, Card, ExampleMark, TextField } from "./ui";
+import { Banner, Button, Card, TextField } from "./ui";
 
 const guideItems = [
   "Camera fissa, in alto dietro il fondo campo",
@@ -301,7 +300,6 @@ export function Wizard({ resumeId }: { resumeId?: string }) {
     }
   }
 
-  const examples = state.matches.filter((match) => match.example && match.sport === sport && match.focusPlayerId.startsWith("p-"));
 
   return (
     <div className="space-y-4 py-4">
@@ -370,7 +368,6 @@ export function Wizard({ resumeId }: { resumeId?: string }) {
                     {player.name}
                     <span className="mt-0.5 block text-xs opacity-70">{handLabel[player.hand]} · {player.example ? "giocatore di esempio" : "tuo giocatore"}</span>
                   </span>
-                  {player.example && <ExampleMark />}
                 </button>
               </li>
             ))}
@@ -458,15 +455,6 @@ export function Wizard({ resumeId }: { resumeId?: string }) {
           <div className="mt-3 flex flex-wrap gap-2">
             <Button type="button" variant="ghost" onClick={() => setStep("details")}>Indietro</Button>
             <Button type="button" disabled={!file} onClick={() => setStep("guide")}>Ho il video</Button>
-          </div>
-          <div className="mt-4 space-y-2">
-            <p className="text-sm font-semibold">Oppure apri un esempio</p>
-            {examples.slice(0, 3).map((match) => (
-              <Link key={match.id} href={`/partita/?id=${match.id}`} className="flex min-h-11 items-center justify-between rounded-2xl bg-white/5 px-3">
-                <span className="text-sm">{formatDate(match.date)} · {match.score}</span>
-                <ExampleMark />
-              </Link>
-            ))}
           </div>
           {state.apiBaseUrl && (
             <Button type="button" variant="sand" className="mt-3 w-full" disabled={!file || busy} onClick={runApi}>

@@ -4,7 +4,6 @@ import Link from "next/link";
 import { GitCompare, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useStore } from "@/components/Store";
-import { ExampleMark } from "@/components/ui";
 import { formatDate } from "@/lib/format";
 import { it } from "@/lib/i18n";
 import { isOnProfile, playerShots, summarize } from "@/lib/stats";
@@ -45,7 +44,7 @@ export default function HomePage() {
       </Link>
 
       {saved.length === 0 ? (
-        <p className="surface px-4 py-8 text-center text-sm text-mute">Nessuna scheda. Il primo video parte da Analizza.</p>
+        <p className="surface px-4 py-8 text-center text-sm text-mute">Carica la tua partita per iniziare.</p>
       ) : (
         <ul className="space-y-3">
           {saved.slice(0, 4).map((match) => {
@@ -57,7 +56,6 @@ export default function HomePage() {
                   <span>
                     <span className="block font-display text-2xl font-extrabold leading-none">{name}</span>
                     <span className="mt-2 block text-xs text-mute">{match.score || formatDate(match.date)}</span>
-                    {match.example && <span className="mt-2 inline-block"><ExampleMark /></span>}
                   </span>
                   <span className="text-right">
                     <span className="block font-display text-4xl font-extrabold leading-none tabular-nums text-lime">{summary.forced}</span>

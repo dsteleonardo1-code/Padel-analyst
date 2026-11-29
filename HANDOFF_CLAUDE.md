@@ -1,14 +1,14 @@
 # Handoff Fondocampo
 
-App italiana, mobile, per schede di padel e tennis. I video dell'utente restano sul telefono. I dati dimostrativi sono marcati **ESEMPIO**. Dove non c'è un modello, gli esiti non si inventano.
+App italiana, mobile, per schede di padel e tennis. I video dell'utente restano sul telefono. La home parte vuota: si carica un video proprio. Dove non c'è un modello, gli esiti non si inventano.
 
 Branch di lavoro: `cursor/fondocampo-padel-tennis-7196`.
 
 ## Stato
 
 - Barra: Home, Analizza, Profilo. Giocatori e Confronta restano i link sotto le schede.
-- Home: illustrazione del campo e un solo pulsante, Analizza un video. Al primo uso compare una riga: il video resta sul telefono.
-- Analizza è un wizard: 1 Video (carica o esempio), 2 Giocatore, 3 Scheda.
+- Home: illustrazione del campo, il pulsante Analizza un video e, se non ci sono schede tue, la riga «Carica la tua partita per iniziare». Nessuna scheda di esempio in elenco.
+- Analizza è un wizard: 1 Video (solo Carica video), 2 Giocatore, 3 Scheda.
 - Segna un colpo parte già su dritto, errore e fondo: un tocco basta, si cambia solo se serve.
 - Intensità: colonne alte 48 px sulla barra del video. Il valore è lo scambio, non il movimento generico: un punto è una serie di colpi sentiti nell'audio mentre il campo largo è inquadrato. Contano durata, numero di colpi e movimento dentro il campo. Pause, stacchi e sigla sono colonne basse grigie. Scheda `m-navarro-match`, diretta Lisboa 62 min (`lisboa-full.mp4`, fuori dal git, Dailymotion x273mqn). La palla non è tracciata e la corsa non è in metri. Controllo a occhio: 5 picchi su 5 sono punti in gioco, 5 tratti bassi su 5 sono campo vuoto o un'altra inquadratura.
 - Fisica: l'utente tocca i 4 angoli (campo 20×10 m, rete 0,88 m di riferimento) e il giocatore. Distanza, velocità, scatti, passi e salti sono STIME calcolate sul video; se il tracking non regge restano vuote. Sotto il video c'è la barra di intensità del movimento. Prova sul set Navarro, primi 20 secondi: 10,3 m, 10,1 km/h, 0 scatti, affidabilità 38%; i salti non sono stati mostrati. Sulla clip Galán (camera che cambia) il giocatore si perde e i numeri restano vuoti. Il calcolo salta nel video: il server statico deve rispondere ai Range, altrimenti il browser non può spostare il playhead.
@@ -16,8 +16,8 @@ Branch di lavoro: `cursor/fondocampo-padel-tennis-7196`.
 - Un errore apre il punto intero (rally), non solo i secondi intorno all'impatto.
 - Export: PDF dalla stampa del telefono, immagine condivisibile con i numeri tattici e, se ci sono, quelli fisici.
 - Scheda: video, timeline dei colpi, segno manuale (tipo, esito, zona, pressione, inizio/fine), totali, indice 0–100 solo con almeno 4 colpi classificati, grafici per tipo, mini-campo per zona, tre priorità con esercizio, clip.
-- Scheda `m-galan-errori`: un errore di Ale Galán visto nei fotogrammi dello spezzone Dailymotion `xa6xfe4` (0:20–2:50). Etichetta **Tag manuale**. Il file `apps/web/public/demo/galan-prova.mp4` è in `.gitignore` e non va committato.
-- Scheda `m-navarro-set`: set 1 intero di Company/Escalante contro Allemandi/Navarro, World Padel Tour Lisboa, Dailymotion `x273mqn`. Paquito Navarro è identificato dalla scritta sulla maglia. Nessun colpo pre-segnato: la camera fissa non mostra il risultato della palla. Il video `lisboa-set.mp4` è in `.gitignore`. Ale Galán non compare nelle partite intere scaricabili da qui (su Dailymotion le sue finali Premier Padel sono highlights).
+- Le schede dimostrative di Galán e gli altri esempi non compaiono in home né tra i giocatori. Non c'è il pulsante «Prova con l'esempio» e non ci sono etichette ESEMPIO.
+- `m-navarro-match` resta apribile solo con il link diretto `/partita/?id=m-navarro-match` (diretta Lisboa 62 min, video fuori dal git). Non è in elenco.
 - L'indice e le percentuali restano vuoti se i colpi non bastano.
 - Condivisione: link della scheda, oppure immagine PNG (share del telefono, altrimenti download).
 - Anteprima pubblica: server statico sulla porta 8765 e tunnel Cloudflare temporaneo. Non ha garanzia di durata.

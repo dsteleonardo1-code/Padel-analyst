@@ -17,6 +17,7 @@ Branch di lavoro: `cursor/fondocampo-padel-tennis-7196`.
 - Clip: inizio/fine, rivedi, elimina, e il calcolo fisico può usare solo le clip segnate «In analisi».
 - Un errore apre il punto intero (rally), non solo i secondi intorno all'impatto.
 - Export: PDF dalla stampa del telefono, immagine condivisibile con i numeri tattici e, se ci sono, quelli fisici.
+- Reel 9:16: dal tratto di scambi più intenso, con la barra che si riempie. Piano Gratis: segno «Fondocampo». Premium: il nome, senza segno. Il file esce dal telefono (webm). Un reel al mese sul piano Gratis.
 - Scheda: video, timeline dei colpi, segno manuale (tipo, esito, zona, pressione, inizio/fine), totali, indice 0–100 solo con almeno 4 colpi classificati, grafici per tipo, mini-campo per zona, tre priorità con esercizio, clip.
 - Le schede dimostrative di Galán e gli altri esempi non compaiono in home né tra i giocatori. Non c'è il pulsante «Prova con l'esempio» e non ci sono etichette ESEMPIO.
 - `m-navarro-match` resta apribile solo con il link diretto `/partita/?id=m-navarro-match` (diretta Lisboa 62 min, video fuori dal git). Non è in elenco.

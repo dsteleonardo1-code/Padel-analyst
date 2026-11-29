@@ -23,6 +23,7 @@ import { FieldTools } from "./FieldTools";
 import { HeatStrip } from "./HeatStrip";
 import { ShotTimeline } from "./ShotTimeline";
 import { TagBar } from "./TagBar";
+import { ReelExport } from "./ReelExport";
 import { VideoStage } from "./VideoStage";
 
 type Filter = "all" | "free" | "errors" | "winners" | "other";
@@ -517,6 +518,15 @@ export function ReportView({
           </ul>
         </Fold>
       )}
+
+      <div className="no-print">
+        <ReelExport
+          src={playback}
+          points={strip?.points?.length ? strip.points : measured}
+          duration={match.durationSec}
+          playerName={player?.name ?? "Giocatore"}
+        />
+      </div>
 
       <div className="no-print flex flex-wrap gap-2">
         <Button type="button" onClick={share}>

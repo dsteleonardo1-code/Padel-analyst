@@ -150,8 +150,10 @@ export async function analyzeVideoElement(options: {
       const hitter: 1 | 2 =
         impact.ballX != null && impact.playerX != null && Math.abs(impact.ballX - impact.playerX) < 0.18 ? 1 : 2;
       const previous = index > 0 ? rally[index - 1] : null;
-      const pressured = Boolean(previous?.ballY != null && previous.ballY > 0.72);
-      return { t: impact.t, hitter, flight, pressured };
+      const gap = previous ? impact.t - previous.t : 1.2;
+      const travel = flight.length >= 2 ? Math.hypot(flight[flight.length - 1].x - flight[0].x, flight[flight.length - 1].y - flight[0].y) : 0;
+      const pressured = gap < 0.55 || travel / Math.max(gap, 0.2) > 1.3;
+      return { t: impact.t, hitter, flight, pressured, comfortable: !pressured && gap >= 0.8, opponentTouched: false };
     });
     const calls = callRally(inputs, "image");
     rally.forEach((impact, index) => {

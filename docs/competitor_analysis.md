@@ -16,7 +16,7 @@ Prezzi e lamentele sono quelli pubblicati da siti terzi e dagli store a novembre
 ## Cosa teniamo
 
 - Dal telefono, senza impianto in campo: come SwingVision, non come PlaySight o Wingfield.
-- Colpi, errore o vincente, clip e scheda, non un voto del giocatore.
+- Colpi, errore gratuito o forzato, vincente solo se l'avversario non tocca la palla, clip e scheda. Anche un video di allenamento, senza punteggio di partita. Non un voto del giocatore.
 - L'esito incerto resta segnato «da verificare», con un tocco per correggerlo. Le recensioni degli altri chiedono numeri che poi non tornano: noi non li presentiamo come veri se la confidenza è bassa.
 - Gratis: 2 partite al mese e il reel con il segno. Premium simulato: partite senza limite, esiti letti dal video, clip, reel senza segno, PDF. Prezzi scritti €4,99 al mese, €39 all'anno, €2,99 a partita. Nessun piano settimanale e nessun addebito.
 

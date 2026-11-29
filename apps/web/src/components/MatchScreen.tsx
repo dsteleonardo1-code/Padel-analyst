@@ -14,7 +14,7 @@ import { Button } from "./ui";
 export function MatchScreen() {
   const params = useSearchParams();
   const id = params.get("id") ?? "";
-  const { state, updateShot, updateRally, addShot, setFocus, deleteMatch, saveToProfile, saveClip, deleteClip, toggleClip, saveCalibration, savePhysical, saveStrip } = useStore();
+  const { state, updateShot, updateRally, addShot, setFocus, setSessionKind, deleteMatch, saveToProfile, saveClip, deleteClip, toggleClip, saveCalibration, savePhysical, saveStrip } = useStore();
   const match = state.matches.find((item) => item.id === id);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
 
@@ -74,6 +74,7 @@ export function MatchScreen() {
         onSavePhysical={savePhysical}
         onSaveStrip={saveStrip}
         onFocus={(playerId) => setFocus(match.id, playerId)}
+        onSessionKind={(kind) => setSessionKind(match.id, kind)}
         onSaveToProfile={() => saveToProfile(match.id)}
       />
       {!match.example && (

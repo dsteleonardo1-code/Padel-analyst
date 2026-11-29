@@ -56,3 +56,22 @@ export function largestBlob(blobs: MotionBlob[]): MotionBlob | null {
   if (!blobs.length) return null;
   return [...blobs].sort((a, b) => b.area - a.area)[0];
 }
+
+/** Outcome rule before the Premier Padel touch test. Out or net is an error; a bounce inside is a winner. */
+export function legacyRallyOutcome(flight: Array<{ x: number; y: number }>, pressured: boolean): "winner" | "unforced_error" | "forced_error" | "unclassified" {
+  for (let index = 1; index < flight.length; index += 1) {
+    const point = flight[index];
+    if (Math.abs(point.y - 0.5) <= 0.015) {
+      const later = flight.slice(index);
+      if (!later.some((sample) => Math.abs(sample.y - 0.5) > 0.08)) return pressured ? "forced_error" : "unforced_error";
+    }
+    if (point.x < -0.01 || point.x > 1.01 || point.y < -0.01 || point.y > 1.01) return pressured ? "forced_error" : "unforced_error";
+  }
+  for (let index = 1; index < flight.length - 1; index += 1) {
+    const before = flight[index].y - flight[index - 1].y;
+    const after = flight[index + 1].y - flight[index].y;
+    const inside = flight[index].x >= 0 && flight[index].x <= 1 && flight[index].y >= 0 && flight[index].y <= 1;
+    if (before * after < 0 && inside) return "winner";
+  }
+  return "unclassified";
+}

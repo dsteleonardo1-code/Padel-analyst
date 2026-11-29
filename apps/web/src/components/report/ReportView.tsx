@@ -13,7 +13,8 @@ import { appPath, cx, formatPct, formatTime, uid } from "@/lib/format";
 import { causeLabel, it, outcomeLabel, reasonLabel, shotLabel, situationLabel, sportLabel } from "@/lib/i18n";
 import { encodeShare } from "@/lib/share";
 import { isError, pairStats, playerShots, quarters, serveStats, summarize } from "@/lib/stats";
-import type { CourtCalibration, CourtZone, ErrorCause, ErrorReason, IntensityStrip, Match, PhysicalReport, Player, PointPhase, Rally, Shot, ShotOutcome, ShotType, UserClip } from "@/lib/types";
+import type { CourtCalibration, CourtZone, ErrorCause, ErrorReason, IntensityStrip, Match, PhysicalReport, Player, PointPhase, Rally, SessionKind, Shot, ShotOutcome, ShotType, UserClip } from "@/lib/types";
+import { trainingStats } from "@/lib/training";
 import { ScoreTrio } from "../ScoreTrio";
 import { Banner, Button, ExampleMark, Fold, Select, SourceMark } from "../ui";
 import { AnalystBoard } from "./AnalystBoard";
@@ -38,6 +39,7 @@ export function ReportView({
   onCorrect,
   onCorrectRally,
   onFocus,
+  onSessionKind,
   onSaveToProfile,
   onTag,
   history = [],
@@ -61,6 +63,7 @@ export function ReportView({
   onCorrect?: (shot: Shot) => void;
   onCorrectRally?: (rally: Rally) => void;
   onFocus?: (playerId: string) => void;
+  onSessionKind?: (kind: SessionKind) => void;
   onSaveToProfile?: () => void;
   onTag?: (shot: Shot, rally: Rally | null) => void;
   history?: Match[];
@@ -296,7 +299,26 @@ export function ReportView({
         <div className="flex items-start justify-between gap-3">
           <div>
             <h1 className="font-display text-4xl font-extrabold leading-none tracking-tight">{player?.name ?? "Giocatore"}</h1>
-            <p className="mt-2 text-sm text-mute">{match.score || sportLabel[match.sport]}</p>
+            <p className="mt-2 text-sm text-mute">
+              {match.sessionKind === "training" ? "Allenamento" : match.score || sportLabel[match.sport]}
+            </p>
+            {onSessionKind && (
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                {([
+                  ["match", "Partita"],
+                  ["training", "Allenamento"],
+                ] as const).map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    onClick={() => onSessionKind(value)}
+                    className={`min-h-11 rounded-full text-sm font-semibold ${(match.sessionKind ?? "match") === value ? "bg-lime text-ink" : "bg-white/10 text-sand"}`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
           <div className="text-right">
             <p className="font-display text-5xl font-extrabold leading-none text-lime">{rating ? rating.score : "—"}</p>
@@ -304,6 +326,7 @@ export function ReportView({
           </div>
         </div>
         <ScoreTrio unforced={summary.unforced} forced={summary.forced} winners={summary.winners} />
+        {match.sessionKind === "training" && <TrainingPanel shots={mine} />}
         <SeiTu
           shots={mine}
           rallies={rallyList}
@@ -824,5 +847,30 @@ function EditSheet({
         <Button type="submit" className="w-full">Salva</Button>
       </form>
     </div>
+  );
+}
+
+function TrainingPanel({ shots }: { shots: Shot[] }) {
+  const stats = trainingStats(shots.map((shot) => ({ outcome: shot.outcome, type: shot.type })));
+  const errors = stats.byType.filter((row) => row.errors > 0);
+  return (
+    <section className="space-y-2 rounded-3xl bg-white/5 px-4 py-3" data-testid="allenamento">
+      <h2 className="font-display text-xl font-extrabold">Sessione</h2>
+      <p className="text-sm text-sand">
+        {stats.shots} colpi
+        {stats.inPct == null ? "" : ` · ${Math.round(stats.inPct * 100)}% dentro`}
+        {` · serie ${stats.streak}`}
+      </p>
+      {errors.length > 0 && (
+        <ul className="text-sm text-mute">
+          {errors.map((row) => (
+            <li key={row.type}>
+              {shotLabel[row.type as ShotType] ?? row.type}: {row.errors} errori su {row.shots}
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="text-xs text-mute">Niente punteggio di partita. I numeri sono della sessione.</p>
+    </section>
   );
 }

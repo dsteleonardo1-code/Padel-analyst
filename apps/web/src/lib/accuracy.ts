@@ -1,6 +1,7 @@
 import { detectImpacts, extractBlobs, nearestBlob, type EnergySample } from "./analyze";
-import { callRally, type FlightSample, type RallyShotInput } from "./rallyOutcome";
-import { bounceCallBaseline, bboxCenter, detectImpactsBaseline, largestBlob } from "./baseline";
+import { bounceCallBaseline, bboxCenter, detectImpactsBaseline, largestBlob, legacyRallyOutcome } from "./baseline";
+import { callRally, PREMIER_CASES, type FlightSample, type RallyShotInput } from "./rallyOutcome";
+import { trainingStats } from "./training";
 import { bounceCall } from "./outcome";
 
 export type AccuracySource = "synthetic";
@@ -284,6 +285,8 @@ export function evaluateAccuracy(seed = 7196): MetricRow[] {
     attributionCases(random),
     positionCases(),
     ...outcomeRows(random),
+    ...premierRows(),
+    trainingRow(),
   ];
 }
 
@@ -342,6 +345,58 @@ function outcomeRows(random: () => number): MetricRow[] {
     countRow("Errori forzati", forced, "Palla in rete dopo un colpo che mette pressione. Sintetico."),
     countRow("Chi chiude il punto", closers, "L'ultimo che tocca la palla. Sintetico."),
   ];
+}
+
+function premierRows(): MetricRow[] {
+  const classes = ["winner", "unforced_error", "forced_error", "neutral"] as const;
+  const labels: Record<(typeof classes)[number], string> = {
+    winner: "Vincenti, regola Premier",
+    unforced_error: "Gratuiti, regola Premier",
+    forced_error: "Forzati, regola Premier",
+    neutral: "Vetro dopo il rimbalzo",
+  };
+  const notes: Record<(typeof classes)[number], string> = {
+    winner: "Por tres, por cuatro, volée irraggiungibile, drop a due rimbalzi. L'avversario non tocca.",
+    unforced_error: "Volée in rete, vetro diretto, risposta lenta, lob lungo, doppio fallo. Sintetico.",
+    forced_error: "Smash toccato, víbora in rete, volée sui piedi. Chi sbaglia era sotto pressione.",
+    neutral: "Il vetro dopo un rimbalzo valido non chiude il punto. Sintetico, non un video.",
+  };
+  return classes.map((kind) => {
+    const mine = PREMIER_CASES.filter((example) => example.truth === kind);
+    const cases: CountCase[] = [];
+    for (let match = 0; match < 20; match += 1) {
+      const before = mine.filter((example) => legacyRallyOutcome(example.input.flight, Boolean(example.input.pressured)) === kind).length;
+      const after = mine.filter((example) => callRally([example.input], "court")[0].outcome === kind).length;
+      cases.push({ truth: mine.length, before, after });
+    }
+    return countRow(labels[kind], cases, notes[kind]);
+  });
+}
+
+function trainingRow(): MetricRow {
+  const truthShots = PREMIER_CASES.map((example) => ({ outcome: example.truth, type: "forehand" }));
+  const called = PREMIER_CASES.map((example) => ({ outcome: callRally([example.input], "court")[0].outcome, type: "forehand" }));
+  const truth = trainingStats(truthShots);
+  const got = trainingStats(called);
+  const legacy = trainingStats(
+    PREMIER_CASES.map((example) => ({
+      outcome: legacyRallyOutcome(example.input.flight, Boolean(example.input.pressured)),
+      type: "forehand",
+    })),
+  );
+  const pct = (value: number | null) => value ?? 0;
+  return {
+    metric: "Allenamento, % dentro",
+    source: "synthetic",
+    matches: 1,
+    maeBefore: Math.abs(pct(legacy.inPct) - pct(truth.inPct)),
+    maeAfter: Math.abs(pct(got.inPct) - pct(truth.inPct)),
+    pctBefore: Math.abs(pct(legacy.inPct) - pct(truth.inPct)),
+    pctAfter: Math.abs(pct(got.inPct) - pct(truth.inPct)),
+    within2Before: Math.abs(pct(legacy.inPct) - pct(truth.inPct)) <= WITHIN ? 1 : 0,
+    within2After: Math.abs(pct(got.inPct) - pct(truth.inPct)) <= WITHIN ? 1 : 0,
+    note: `Serie da allenamento: ${truth.shots} colpi, serie dentro ${truth.streak}. Stessi esiti della regola Premier. Sintetico.`,
+  };
 }
 
 export function formatAccuracyTable(rows: MetricRow[]): string {

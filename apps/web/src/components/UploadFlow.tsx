@@ -7,7 +7,7 @@ import { framingFromFrame } from "@/lib/framing";
 import { analyzeVideoElement } from "@/lib/analyzeVideo";
 import { uid } from "@/lib/format";
 import { saveVideo } from "@/lib/storage";
-import type { Match, Rally, Shot, Sport } from "@/lib/types";
+import type { Match, Rally, SessionKind, Shot, Sport } from "@/lib/types";
 import { EmailSignIn } from "./EmailSignIn";
 import { useStore } from "./Store";
 import { useAccount } from "./useAccount";
@@ -20,6 +20,7 @@ export function UploadFlow() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [sport, setSport] = useState<Sport>("padel");
+  const [kind, setKind] = useState<SessionKind>("match");
   const [step, setStep] = useState<"load" | "who" | "run">("load");
   const [file, setFile] = useState<File | null>(null);
   const [hint, setHint] = useState<{ x: number; y: number } | null>(null);
@@ -149,8 +150,9 @@ export function UploadFlow() {
         sport,
         date: new Date().toISOString().slice(0, 10),
         place: "",
-        format: sport === "padel" ? "Padel" : "Tennis",
+        format: kind === "training" ? "Allenamento" : sport === "padel" ? "Padel" : "Tennis",
         score: "",
+        sessionKind: kind,
         opponents: "",
         partner: "",
         videoUrl: "",
@@ -193,6 +195,22 @@ export function UploadFlow() {
               Partite {account.analyses.count} di {FREE_ANALYSES_PER_MONTH} questo mese. Tre tocchi, poi la scheda.
             </p>
           )}
+          <div className="grid grid-cols-2 gap-2">
+            {([
+              ["match", "Partita"],
+              ["training", "Allenamento"],
+            ] as const).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                data-testid={`tipo-${value}`}
+                onClick={() => setKind(value)}
+                className={`press min-h-12 rounded-2xl text-sm font-semibold ${kind === value ? "bg-lime text-ink" : "bg-white/5 text-sand"}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
           <div className="grid grid-cols-2 gap-2">
             {(["padel", "tennis"] as Sport[]).map((item) => (
               <button

@@ -79,6 +79,8 @@ export interface Observation {
   position: boolean;
 }
 
+export type SessionKind = "match" | "training";
+
 export interface Match {
   id: string;
   sport: Sport;
@@ -102,6 +104,8 @@ export interface Match {
   observation: Observation;
   unclassifiedSegments: UnclassifiedSegment[];
   limitNote: string;
+  /** Partita asks for a score. Allenamento is a drill session. */
+  sessionKind?: SessionKind;
 }
 
 export interface Rally {

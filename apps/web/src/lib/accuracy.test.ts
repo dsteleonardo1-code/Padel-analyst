@@ -29,5 +29,10 @@ describe("accuracy harness", () => {
     expect(hit).toContain("Errori gratuiti");
     expect(hit).toContain("Errori forzati");
     expect(hit).toContain("Chi chiude il punto");
+    expect(hit).toContain("Vincenti, regola Premier");
+    expect(hit).toContain("Gratuiti, regola Premier");
+    expect(hit).toContain("Forzati, regola Premier");
+    expect(hit).toContain("Vetro dopo il rimbalzo");
+    expect(hit).toContain("Allenamento, % dentro");
   });
 });

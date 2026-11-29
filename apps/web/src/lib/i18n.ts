@@ -66,7 +66,7 @@ export const shotLabel: Record<ShotType, string> = {
 export const outcomeLabel: Record<ShotOutcome, string> = {
   winner: "Vincente",
   unforced_error: "Errore gratuito",
-  forced_error: "Errore",
+  forced_error: "Errore forzato",
   neutral: "Neutro",
   unclassified: "Non classificato",
 };

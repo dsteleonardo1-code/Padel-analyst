@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useState } from "react";
 import { emptyUserState, loadState, resetExamples, saveState } from "@/lib/storage";
-import type { AnalysisJob, AppState, CourtCalibration, IntensityStrip, Match, PhysicalReport, Player, Rally, Shot, UserClip, UserProfile } from "@/lib/types";
+import type { AnalysisJob, AppState, CourtCalibration, IntensityStrip, Match, PhysicalReport, Player, Rally, SessionKind, Shot, UserClip, UserProfile } from "@/lib/types";
 
 interface StoreApi {
   ready: boolean;
@@ -15,6 +15,7 @@ interface StoreApi {
   updateRally: (rally: Rally) => void;
   addShot: (shot: Shot, rally: Rally | null) => void;
   setFocus: (matchId: string, playerId: string) => void;
+  setSessionKind: (matchId: string, kind: SessionKind) => void;
   deleteMatch: (id: string) => void;
   saveToProfile: (matchId: string) => void;
   restoreExamples: () => void;
@@ -95,6 +96,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       setState((current) => ({
         ...current,
         matches: current.matches.map((match) => (match.id === matchId ? { ...match, focusPlayerId: playerId } : match)),
+      })),
+    setSessionKind: (matchId, kind) =>
+      setState((current) => ({
+        ...current,
+        matches: current.matches.map((match) => (match.id === matchId ? { ...match, sessionKind: kind } : match)),
       })),
     saveToProfile: (matchId) =>
       setState((current) => ({

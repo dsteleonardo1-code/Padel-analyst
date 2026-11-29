@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { GitCompare, Users } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useAccount } from "@/components/useAccount";
 import { useStore } from "@/components/Store";
 import { formatDate } from "@/lib/format";
 import { it } from "@/lib/i18n";
@@ -10,6 +11,7 @@ import { isOnProfile, playerShots, summarize } from "@/lib/stats";
 
 export default function HomePage() {
   const { state } = useStore();
+  const { account, ready: accountReady } = useAccount();
   const [hint, setHint] = useState(false);
   const saved = state.matches.filter(isOnProfile).sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
 
@@ -42,6 +44,11 @@ export default function HomePage() {
       <Link href="/analisi" onClick={dismiss} className="press flex min-h-16 items-center justify-center rounded-full bg-lime text-lg font-bold text-ink shadow-glow">
         Analizza un video
       </Link>
+      {accountReady && !account && (
+        <Link href="/profilo" className="block text-center text-sm font-semibold text-lime">
+          Accedi con l'email
+        </Link>
+      )}
 
       {saved.length === 0 ? (
         <p className="surface px-4 py-8 text-center text-sm text-mute">Carica la tua partita per iniziare.</p>

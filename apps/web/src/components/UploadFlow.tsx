@@ -3,35 +3,32 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { analyzeVideoElement } from "@/lib/analyzeVideo";
-import { demoVideo } from "@/lib/demo";
-import { sheetFromExample } from "@/lib/examples";
 import { uid } from "@/lib/format";
-import { readPlayerCue } from "@/lib/who";
 import { saveVideo } from "@/lib/storage";
-import type { CourtSide, Match, Rally, Shot, Sport } from "@/lib/types";
+import type { Match, Rally, Shot, Sport } from "@/lib/types";
+import { EmailSignIn } from "./EmailSignIn";
 import { useStore } from "./Store";
+import { useAccount } from "./useAccount";
 import { Button } from "./ui";
 
 export function UploadFlow() {
   const router = useRouter();
   const { state, upsertPlayer, upsertMatch } = useStore();
+  const { account, ready } = useAccount();
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [sport, setSport] = useState<Sport>("padel");
   const [step, setStep] = useState<"load" | "who" | "run">("load");
   const [file, setFile] = useState<File | null>(null);
-  const [example, setExample] = useState(false);
   const [hint, setHint] = useState<{ x: number; y: number } | null>(null);
-  const [cue, setCue] = useState("");
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState("");
 
   useEffect(() => {
     const video = videoRef.current;
     const canvas = canvasRef.current;
-    if (step !== "who" || !video || !canvas) return;
-    const url = example ? demoVideo(sport).src : file ? URL.createObjectURL(file) : "";
-    if (!url) return;
+    if (step !== "who" || !video || !canvas || !file) return;
+    const url = URL.createObjectURL(file);
     video.src = url;
     const paint = () => {
       const ctx = canvas.getContext("2d");
@@ -49,41 +46,29 @@ export function UploadFlow() {
     return () => {
       video.removeEventListener("loadeddata", onData);
       video.removeEventListener("seeked", paint);
-      if (!example) URL.revokeObjectURL(url);
+      URL.revokeObjectURL(url);
     };
-  }, [step, file, example, sport]);
+  }, [step, file]);
 
   async function createSheet() {
-    const parsed = readPlayerCue(cue);
-    const side = parsed.side ?? (hint && hint.x < 0.5 ? "left" : hint ? "right" : null);
-    const label = parsed.label || (hint ? "Giocatore toccato" : "");
-    if (!label && !hint) {
-      setError("Tocca il giocatore oppure descrivilo.");
-      return;
-    }
-    if (example) {
-      const sheet = sheetFromExample(sport, label || "Giocatore indicato", side);
-      sheet.player.side = side;
-      sheet.match.side = side;
-      sheet.match.limitNote = parsed.label;
-      upsertPlayer(sheet.player);
-      upsertMatch(sheet.match, sheet.rallies, sheet.shots);
-      const blob = await fetch(demoVideo(sport).src).then((response) => response.blob());
-      await saveVideo(sheet.match.id, blob);
-      router.push(`/partita/?id=${sheet.match.id}`);
+    if (!file) return;
+    if (!hint) {
+      setError("Tocca te stesso nel fotogramma.");
       return;
     }
     const video = videoRef.current;
+    if (!video) return;
     const playerId = uid("p");
-    if (!video || !file) return;
+    const label = account?.name?.trim() || "Giocatore toccato";
+    const side = hint.x < 0.5 ? "left" : "right";
     setStep("run");
     setError("");
     const player = {
       id: playerId,
-      name: label || "Giocatore toccato",
+      name: label,
       sport,
       hand: "right" as const,
-      side,
+      side: side as "left" | "right",
       level: "intermediate" as const,
       partnerName: "",
       playStyle: sport === "padel" ? ("doubles" as const) : ("singles" as const),
@@ -159,13 +144,13 @@ export function UploadFlow() {
         focusPlayerId: playerId,
         side,
         example: false,
-        saved: false,
+        saved: true,
         source: "browser_heuristic",
         durationSec: Number.isFinite(video.duration) ? video.duration : analysis.coveredSec,
         confidenceNote: "Stima sul telefono, sul giocatore che hai indicato.",
         observation: { court: analysis.greenMean >= 0.08, ball: analysis.ballSeenRatio > 0.04, pose: false, position: false },
         unclassifiedSegments: analysis.segments,
-        limitNote: parsed.label,
+        limitNote: "",
       };
       upsertMatch(match, rallies, shots);
       router.push(`/partita/?id=${match.id}`);
@@ -175,6 +160,9 @@ export function UploadFlow() {
     }
   }
 
+  if (!ready) return <p className="py-10 text-mute">Apro l'analisi…</p>;
+  if (!account) return <EmailSignIn />;
+
   const stepIndex = step === "load" ? 1 : step === "who" ? 2 : 3;
 
   return (
@@ -183,6 +171,7 @@ export function UploadFlow() {
       {step === "load" && (
         <section className="rise space-y-5">
           <h1 className="font-display text-4xl font-extrabold leading-none">Video</h1>
+          <p className="text-sm text-mute">Tre tocchi: carica, tocca te stesso, analizza.</p>
           <div className="grid grid-cols-2 gap-2">
             {(["padel", "tennis"] as Sport[]).map((item) => (
               <button
@@ -198,6 +187,7 @@ export function UploadFlow() {
           <label className="press flex min-h-16 cursor-pointer items-center justify-center rounded-full bg-lime px-4 text-lg font-bold text-ink shadow-glow">
             Carica video
             <input
+              data-testid="carica-video"
               type="file"
               accept="video/*"
               className="sr-only"
@@ -205,8 +195,8 @@ export function UploadFlow() {
                 const next = event.target.files?.[0];
                 if (!next) return;
                 setFile(next);
-                setExample(false);
                 setHint(null);
+                setError("");
                 setStep("who");
               }}
             />
@@ -216,10 +206,11 @@ export function UploadFlow() {
 
       {step === "who" && (
         <section className="rise space-y-4">
-          <h1 className="font-display text-4xl font-extrabold leading-none">Giocatore</h1>
-          <p className="text-sm text-mute">Tocca chi vuoi seguire.</p>
+          <h1 className="font-display text-4xl font-extrabold leading-none">Sei tu</h1>
+          <p className="text-sm text-mute">Tocca te stesso nel fotogramma.</p>
           <div className="relative mt-3 overflow-hidden rounded-[2rem] bg-black">
             <canvas
+              data-testid="frame"
               ref={canvasRef}
               className="w-full"
               onPointerDown={(event) => {
@@ -228,6 +219,7 @@ export function UploadFlow() {
                   x: (event.clientX - rect.left) / rect.width,
                   y: (event.clientY - rect.top) / rect.height,
                 });
+                setError("");
               }}
             />
             {hint && (
@@ -237,30 +229,23 @@ export function UploadFlow() {
               />
             )}
           </div>
-          <label className="mt-3 block text-sm">
-            <span className="mb-1 block text-mute">Descrizione</span>
-            <textarea
-              value={cue}
-              onChange={(event) => setCue(event.target.value)}
-              placeholder="Maglia rossa, lato sinistro, in basso"
-              rows={2}
-              className="w-full rounded-2xl border border-white/10 bg-ink/60 px-3 py-2 text-base text-sand"
-            />
-          </label>
-          <Button type="button" className="min-h-16 w-full text-lg" disabled={!hint && cue.trim().length < 3} onClick={createSheet}>
-            Crea la scheda
+          <Button data-testid="analizza" type="button" className="min-h-16 w-full text-lg" disabled={!hint} onClick={createSheet}>
+            Analizza
           </Button>
-          <button type="button" className="min-h-11 w-full text-sm text-mute" onClick={() => setStep("load")}>Indietro</button>
+          <button type="button" className="min-h-11 w-full text-sm text-mute" onClick={() => setStep("load")}>
+            Indietro
+          </button>
         </section>
       )}
 
       {step === "run" && (
         <section className="rise space-y-4">
-          <h1 className="font-display text-4xl font-extrabold leading-none">Scheda</h1>
+          <h1 className="font-display text-4xl font-extrabold leading-none">Analisi</h1>
           <p className="font-display text-6xl font-extrabold text-lime">{progress}%</p>
           <div className="h-3 overflow-hidden rounded-full bg-white/10">
             <div className="h-3 rounded-full bg-lime transition-all duration-300" style={{ width: `${progress}%` }} />
           </div>
+          <p className="text-sm text-mute">Il video resta sul telefono. Il conto è una stima.</p>
         </section>
       )}
 
@@ -273,7 +258,7 @@ export function UploadFlow() {
 function Steps({ current }: { current: 1 | 2 | 3 }) {
   return (
     <ol className="grid grid-cols-3 gap-2">
-      {["Video", "Giocatore", "Scheda"].map((label, index) => {
+      {["Video", "Sei tu", "Analizza"].map((label, index) => {
         const number = index + 1;
         const on = number === current;
         return (

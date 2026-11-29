@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { House, UserRound, Video } from "lucide-react";
+import { absorbMagicReturn } from "@/lib/account";
 import { it } from "@/lib/i18n";
 import { useStore } from "./Store";
 
@@ -21,6 +22,10 @@ function normalize(path: string): string {
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = normalize(usePathname() || "/");
   const { ready } = useStore();
+
+  useEffect(() => {
+    void absorbMagicReturn();
+  }, []);
 
   useEffect(() => {
     if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;

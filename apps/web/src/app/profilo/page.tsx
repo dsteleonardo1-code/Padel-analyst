@@ -2,8 +2,11 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { EmailSignIn } from "@/components/EmailSignIn";
 import { TrendCharts } from "@/components/TrendCharts";
+import { useAccount } from "@/components/useAccount";
 import { useStore } from "@/components/Store";
+import { saveAccount, signOut } from "@/lib/account";
 import { Banner, Button, Fold, TextField } from "@/components/ui";
 import { formatDate, uid } from "@/lib/format";
 import { it } from "@/lib/i18n";
@@ -12,7 +15,8 @@ import { gifted, isOnProfile, playerShots, summarize } from "@/lib/stats";
 import type { Match, Shot } from "@/lib/types";
 
 export default function ProfilePage() {
-  const { state, setProfile, setApiBaseUrl, restoreExamples } = useStore();
+  const { state, setProfile, setApiBaseUrl } = useStore();
+  const { account, ready: accountReady } = useAccount();
   const [name, setName] = useState(state.profile?.name ?? "");
   const [email, setEmail] = useState(state.profile?.email ?? "");
   const [api, setApi] = useState(state.apiBaseUrl);
@@ -26,9 +30,31 @@ export default function ProfilePage() {
   return (
     <div className="space-y-4 py-4">
       <header>
-        <h1 className="font-display text-4xl font-extrabold leading-none">{state.profile?.name || "Il mio profilo"}</h1>
+        <h1 className="font-display text-4xl font-extrabold leading-none">{account?.name || state.profile?.name || "Il mio profilo"}</h1>
         <p className="mt-1 text-sm text-mute">Solo le schede che salvi.</p>
       </header>
+
+      {accountReady && !account && <EmailSignIn />}
+      {account && (
+        <section className="surface space-y-2 px-4 py-4">
+          <p className="text-sm text-sand">{account.email}</p>
+          <p className="text-sm text-mute">
+            {account.auth === "magic"
+              ? "Email confermata."
+              : "Accesso su questo telefono. Il link email parte solo con Supabase collegato."}
+          </p>
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => {
+              signOut();
+              setNote("Uscita eseguita.");
+            }}
+          >
+            Esci
+          </Button>
+        </section>
+      )}
 
       {rows.length === 0 ? (
         <p className="rounded-3xl border border-white/10 bg-pine px-4 py-8 text-center text-sm text-mute">Nessuna scheda salvata.</p>
@@ -73,7 +99,11 @@ export default function ProfilePage() {
             type="button"
             onClick={() => {
               if (name.trim().length < 2) return;
-              setProfile({ id: state.profile?.id ?? uid("u"), name: name.trim(), email: email.trim() || "io@telefono.local", role: state.profile?.role ?? "player" });
+              setProfile({ id: state.profile?.id ?? uid("u"), name: name.trim(), email: email.trim() || account?.email || "io@telefono.local", role: state.profile?.role ?? "player" });
+              if (account) {
+                const nextEmail = email.trim().toLowerCase();
+                saveAccount({ ...account, name: name.trim(), email: nextEmail.includes("@") ? nextEmail : account.email });
+              }
               setNote("Nome aggiornato.");
             }}
           >
@@ -81,7 +111,6 @@ export default function ProfilePage() {
           </Button>
           <TextField label="API locale" value={api} onChange={setApi} placeholder="http://192.168.0.10:8000" />
           <Button type="button" variant="ghost" onClick={() => { setApiBaseUrl(api.trim()); setNote("API salvata."); }}>Salva API</Button>
-          <Button type="button" variant="ghost" onClick={() => { restoreExamples(); setNote("Esempi ripristinati."); }}>Ripristina esempi</Button>
           <p className="text-xs text-mute">{it.installIos}</p>
         </div>
       </Fold>

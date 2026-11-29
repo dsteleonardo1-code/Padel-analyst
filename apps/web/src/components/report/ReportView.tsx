@@ -24,6 +24,7 @@ import { HeatStrip } from "./HeatStrip";
 import { ShotTimeline } from "./ShotTimeline";
 import { TagBar } from "./TagBar";
 import { ReelExport } from "./ReelExport";
+import { SeiTu } from "./SeiTu";
 import { VideoStage } from "./VideoStage";
 
 type Filter = "all" | "free" | "errors" | "winners" | "other";
@@ -35,6 +36,7 @@ export function ReportView({
   players,
   readOnly = false,
   onCorrect,
+  onCorrectRally,
   onFocus,
   onSaveToProfile,
   onTag,
@@ -57,6 +59,7 @@ export function ReportView({
   players: Player[];
   readOnly?: boolean;
   onCorrect?: (shot: Shot) => void;
+  onCorrectRally?: (rally: Rally) => void;
   onFocus?: (playerId: string) => void;
   onSaveToProfile?: () => void;
   onTag?: (shot: Shot, rally: Rally | null) => void;
@@ -301,6 +304,23 @@ export function ReportView({
           </div>
         </div>
         <ScoreTrio unforced={summary.unforced} forced={summary.forced} winners={summary.winners} />
+        <SeiTu
+          shots={mine}
+          rallies={rallyList}
+          focusPlayerId={focusId}
+          onChange={(nextShots, nextRallies) => {
+            for (const shot of nextShots) {
+              const prev = mine.find((item) => item.id === shot.id);
+              if (prev && (prev.outcome !== shot.outcome || prev.team !== shot.team || prev.playerId !== shot.playerId || prev.manuallyCorrected !== shot.manuallyCorrected)) {
+                onCorrect?.(shot);
+              }
+            }
+            for (const rally of nextRallies) {
+              const prev = rallyList.find((item) => item.id === rally.id);
+              if (prev && prev.winnerTeam !== rally.winnerTeam) onCorrectRally?.(rally);
+            }
+          }}
+        />
         <p className="text-center text-xs text-mute">{rating ? rating.line : "Indice dopo 4 colpi classificati."}</p>
         {(match.limitNote || match.confidenceNote) && (
           <details className="text-xs text-mute">

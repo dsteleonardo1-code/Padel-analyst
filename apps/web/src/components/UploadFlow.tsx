@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { canAnalyse, FREE_ANALYSES_PER_MONTH, loadAccount, priceLine, recordAnalysis } from "@/lib/account";
+import { framingFromFrame } from "@/lib/framing";
 import { analyzeVideoElement } from "@/lib/analyzeVideo";
 import { uid } from "@/lib/format";
 import { saveVideo } from "@/lib/storage";
@@ -24,6 +25,7 @@ export function UploadFlow() {
   const [hint, setHint] = useState<{ x: number; y: number } | null>(null);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState("");
+  const [framing, setFraming] = useState("");
 
   useEffect(() => {
     const video = videoRef.current;
@@ -37,6 +39,8 @@ export function UploadFlow() {
       canvas.width = 720;
       canvas.height = 405;
       ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      setFraming(framingFromFrame(image.data, canvas.width, canvas.height).message);
     };
     const onData = () => {
       const target = Math.min(0.8, Number.isFinite(video.duration) ? video.duration / 3 : 0.4);
@@ -181,7 +185,7 @@ export function UploadFlow() {
           <p className="text-sm text-mute">Tre tocchi: carica, tocca te stesso, analizza.</p>
           {account.plan === "free" && (
             <p className="text-sm text-mute">
-              Analisi {account.analyses.count} di {FREE_ANALYSES_PER_MONTH} questo mese.
+              Partite {account.analyses.count} di {FREE_ANALYSES_PER_MONTH} questo mese. Tre tocchi, poi la scheda.
             </p>
           )}
           <div className="grid grid-cols-2 gap-2">
@@ -241,6 +245,7 @@ export function UploadFlow() {
               />
             )}
           </div>
+          {framing && <p className="text-sm text-sand">{framing}</p>}
           <Button data-testid="analizza" type="button" className="min-h-16 w-full text-lg" disabled={!hint} onClick={createSheet}>
             Analizza
           </Button>

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { EmailSignIn } from "@/components/EmailSignIn";
+import { LevelCard } from "@/components/LevelCard";
 import { TrendCharts } from "@/components/TrendCharts";
 import { useAccount } from "@/components/useAccount";
 import { useStore } from "@/components/Store";
@@ -10,10 +11,12 @@ import {
   FOUNDER_LIMIT,
   FREE_ANALYSES_PER_MONTH,
   FREE_REELS_PER_MONTH,
+  mockPremium,
   priceLine,
   saveAccount,
   signOut,
 } from "@/lib/account";
+import { buildLevel } from "@/lib/level";
 import { Banner, Button, Fold, TextField } from "@/components/ui";
 import { formatDate, uid } from "@/lib/format";
 import { it } from "@/lib/i18n";
@@ -35,6 +38,7 @@ export default function ProfilePage() {
     setEmail(account.email);
   }, [account]);
   const saved = state.matches.filter(isOnProfile).sort((a, b) => a.date.localeCompare(b.date));
+  const level = buildLevel(saved, state.shots);
   const rows = saved.map((match) => {
     const summary = summarize(playerShots(state.shots, match.focusPlayerId, match.id));
     return { match, summary, label: formatDate(match.date).slice(0, 5) };
@@ -45,6 +49,7 @@ export default function ProfilePage() {
       <header>
         <h1 className="font-display text-4xl font-extrabold leading-none">{account?.name || state.profile?.name || "Il mio profilo"}</h1>
         <p className="mt-1 text-sm text-mute">Storico delle schede salvate su questo telefono.</p>
+        <p className="mt-2 text-sm text-sand">{priceLine()}</p>
       </header>
 
       {accountReady && !account && <EmailSignIn />}
@@ -80,6 +85,18 @@ export default function ProfilePage() {
               : `Analisi ${account.analyses.count} di ${FREE_ANALYSES_PER_MONTH} questo mese. Reel ${account.reels.count} di ${FREE_REELS_PER_MONTH} questo mese.`}
           </p>
           <p className="text-sm text-sand">{priceLine()}</p>
+          {account.plan === "free" && (
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => {
+                mockPremium(account);
+                setNote("Premium simulato su questo telefono. Nessun addebito.");
+              }}
+            >
+              Simula Premium
+            </Button>
+          )}
           <p className="text-xs text-mute">
             {account.founder
               ? `Badge Fondatore: sei tra i primi ${FOUNDER_LIMIT}. Premium è gratis. Il prezzo è solo un'informazione.`
@@ -89,6 +106,8 @@ export default function ProfilePage() {
           </p>
         </section>
       )}
+
+      <LevelCard view={level} premium={account?.plan === "premium"} name={account?.name || state.profile?.name || "Giocatore"} />
 
       {rows.length === 0 ? (
         <p className="rounded-3xl border border-white/10 bg-pine px-4 py-8 text-center text-sm text-mute">Nessuna scheda salvata.</p>

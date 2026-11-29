@@ -15,6 +15,7 @@ export function ClipRail({ shots, videoUrl, example, rallies = [] }: { shots: Sh
   const [filter, setFilter] = useState<RailFilter>("all");
   const [thumbs, setThumbs] = useState<Record<string, string>>({});
   const [open, setOpen] = useState<number | null>(null);
+  const [fullMatch, setFullMatch] = useState(false);
   const [highlight, setHighlight] = useState(false);
   const [duration, setDuration] = useState(0);
   const modalRef = useRef<HTMLVideoElement>(null);
@@ -98,7 +99,13 @@ export function ClipRail({ shots, videoUrl, example, rallies = [] }: { shots: Sh
 
   useEffect(() => {
     const video = modalRef.current;
-    if (!video || open == null || !clips[open]) return;
+    if (!video || open == null) return;
+    if (fullMatch) {
+      video.currentTime = 0;
+      video.play().catch(() => undefined);
+      return;
+    }
+    if (!clips[open]) return;
     const range = boundsOf(clips[open], open);
     const onTime = () => {
       if (video.currentTime < range.end - 0.08) return;
@@ -111,7 +118,7 @@ export function ClipRail({ shots, videoUrl, example, rallies = [] }: { shots: Sh
     video.addEventListener("seeked", seeked, { once: true });
     video.currentTime = range.start;
     return () => video.removeEventListener("timeupdate", onTime);
-  }, [open, highlight, clips, duration, example]);
+  }, [open, highlight, clips, duration, example, fullMatch]);
 
   function playAt(index: number, asHighlight = false) {
     const list = asHighlight ? errorsOnly : clips;
@@ -130,6 +137,18 @@ export function ClipRail({ shots, videoUrl, example, rallies = [] }: { shots: Sh
     <section>
       <div className="mb-2 flex items-center justify-between gap-2">
         <h2 className="font-display text-lg font-bold">Clip</h2>
+        {videoUrl && (
+          <button
+            type="button"
+            className="min-h-11 rounded-full bg-white/10 px-3 text-sm font-semibold"
+            onClick={() => {
+              setFullMatch(true);
+              setOpen(0);
+            }}
+          >
+            Partita senza pause
+          </button>
+        )}
         <button
           type="button"
           className="min-h-11 rounded-full bg-coral/15 px-3 text-sm font-semibold text-coral"
@@ -182,7 +201,7 @@ export function ClipRail({ shots, videoUrl, example, rallies = [] }: { shots: Sh
         ))}
       </ul>
 
-      {open != null && clips[open] && (
+      {open != null && (fullMatch || clips[open]) && (
         <div className="fixed inset-0 z-40 flex items-end bg-black/80 sm:items-center sm:justify-center" role="dialog" aria-modal="true" aria-label="Clip">
           <div className="w-full max-w-lg overflow-hidden rounded-t-3xl bg-ink sm:rounded-3xl" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
             {videoUrl ? (
@@ -201,18 +220,20 @@ export function ClipRail({ shots, videoUrl, example, rallies = [] }: { shots: Sh
                 <ChevronLeft />
               </button>
               <div className="min-w-0 flex-1 text-center">
-                <p className="truncate font-semibold">{outcomeLabel[clips[open].outcome]} · {shotName(clips[open])}</p>
+                <p className="truncate font-semibold">{fullMatch || !clips[open] ? "Partita intera, senza pause" : `${outcomeLabel[clips[open].outcome]} · ${shotName(clips[open])}`}</p>
                 <p className="text-xs text-mute">
-                  {(clips[open].outcome === "forced_error" || clips[open].outcome === "unforced_error") && (!example || clips[open].manuallyCorrected)
+                  {fullMatch || !clips[open]
+                    ? "Il video corre fino alla fine."
+                    : (clips[open].outcome === "forced_error" || clips[open].outcome === "unforced_error") && (!example || clips[open].manuallyCorrected)
                     ? "Punto intero"
-                    : highlight ? "Highlight" : "Clip"} {open + 1}/{clips.length}
+                    : highlight ? "Highlight" : "Clip"} {!fullMatch && clips[open] ? `${open + 1}/${clips.length}` : ""}
                 </p>
-                {clips[open].note && <p className="mt-1 text-left text-xs leading-relaxed text-sand">{clips[open].note}</p>}
+                {clips[open]?.note && <p className="mt-1 text-left text-xs leading-relaxed text-sand">{clips[open].note}</p>}
               </div>
               <button type="button" className="grid h-11 w-11 place-items-center rounded-full bg-white/10" aria-label="Clip successiva" onClick={() => setOpen(Math.min(clips.length - 1, open + 1))}>
                 <ChevronRight />
               </button>
-              <button type="button" className="grid h-11 w-11 place-items-center rounded-full bg-white/10" aria-label="Chiudi" onClick={() => { setOpen(null); setHighlight(false); }}>
+              <button type="button" className="grid h-11 w-11 place-items-center rounded-full bg-white/10" aria-label="Chiudi" onClick={() => { setOpen(null); setHighlight(false); setFullMatch(false); }}>
                 <X />
               </button>
             </div>

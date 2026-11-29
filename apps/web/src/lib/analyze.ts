@@ -68,11 +68,15 @@ export function extractBlobs(mask: Uint8Array, width: number, height: number): {
     let maxX = 0;
     let maxY = 0;
     let area = 0;
+    let sumX = 0;
+    let sumY = 0;
     while (stack.length) {
       const index = stack.pop() as number;
       const x = index % width;
       const y = (index - x) / width;
       area += 1;
+      sumX += x;
+      sumY += y;
       if (x < minX) minX = x;
       if (y < minY) minY = y;
       if (x > maxX) maxX = x;
@@ -88,8 +92,8 @@ export function extractBlobs(mask: Uint8Array, width: number, height: number): {
     }
     if (area < 3) continue;
     const blob: MotionBlob = {
-      x: (minX + maxX) / 2 / width,
-      y: (minY + maxY) / 2 / height,
+      x: (sumX / area + 0.5) / width,
+      y: (sumY / area + 0.5) / height,
       w: (maxX - minX + 1) / width,
       h: (maxY - minY + 1) / height,
       area,
@@ -122,10 +126,15 @@ export function detectImpacts(samples: EnergySample[], options?: { minGap?: numb
   const minGap = options?.minGap ?? 0.8;
   const minEnergy = options?.minEnergy ?? 0.45;
   const peaks: ImpactCandidate[] = [];
-  for (let i = 1; i < samples.length - 1; i++) {
+  for (let i = 0; i < samples.length; i++) {
     const sample = samples[i];
     if (sample.playerEnergy < minEnergy) continue;
-    if (sample.playerEnergy < samples[i - 1].playerEnergy || sample.playerEnergy <= samples[i + 1].playerEnergy) continue;
+    const before = i > 0 ? samples[i - 1].playerEnergy : -1;
+    const after = i < samples.length - 1 ? samples[i + 1].playerEnergy : -1;
+    const above = sample.playerEnergy >= before && sample.playerEnergy >= after && sample.playerEnergy > Math.min(before, after);
+    if (!above) continue;
+    // A flat top counts once, on its first sample.
+    if (i > 0 && sample.playerEnergy === before && before >= minEnergy) continue;
     const candidate: ImpactCandidate = {
       t: sample.t,
       energy: sample.playerEnergy,

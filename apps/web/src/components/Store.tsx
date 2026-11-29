@@ -12,6 +12,7 @@ interface StoreApi {
   deletePlayer: (id: string) => void;
   upsertMatch: (match: Match, rallies: Rally[], shots: Shot[], job?: AnalysisJob) => void;
   updateShot: (shot: Shot) => void;
+  updateRally: (rally: Rally) => void;
   addShot: (shot: Shot, rally: Rally | null) => void;
   setFocus: (matchId: string, playerId: string) => void;
   deleteMatch: (id: string) => void;
@@ -78,6 +79,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       setState((current) => ({
         ...current,
         shots: current.shots.map((item) => (item.id === shot.id ? shot : item)),
+      })),
+    updateRally: (rally) =>
+      setState((current) => ({
+        ...current,
+        rallies: current.rallies.map((item) => (item.id === rally.id ? rally : item)),
       })),
     addShot: (shot, rally) =>
       setState((current) => ({

@@ -28,6 +28,12 @@ function causeFor(reason: ErrorReason | null, pressured: boolean): ErrorCause | 
   return "technique";
 }
 
+/** Bounce in the court rectangle. The line counts as in. The net is not a miss by itself. */
+export function bounceCall(landX: number, landY: number): "in" | "out" {
+  if (!Number.isFinite(landX) || !Number.isFinite(landY)) return "out";
+  return landX >= 0 && landX <= 1 && landY >= 0 && landY <= 1 ? "in" : "out";
+}
+
 /** Heuristic outcome from court geometry. Confidence is an estimate, not a measured accuracy. */
 export function judgeOutcome(input: OutcomeInput): OutcomeResult {
   const { landX, landY, type } = input;

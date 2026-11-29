@@ -14,7 +14,7 @@ import { Button } from "./ui";
 export function MatchScreen() {
   const params = useSearchParams();
   const id = params.get("id") ?? "";
-  const { state, updateShot, addShot, setFocus, deleteMatch, saveToProfile, saveClip, deleteClip, toggleClip, saveCalibration, savePhysical, saveStrip } = useStore();
+  const { state, updateShot, updateRally, addShot, setFocus, deleteMatch, saveToProfile, saveClip, deleteClip, toggleClip, saveCalibration, savePhysical, saveStrip } = useStore();
   const match = state.matches.find((item) => item.id === id);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
 
@@ -60,6 +60,7 @@ export function MatchScreen() {
               : videoUrl
         }
         onCorrect={updateShot}
+        onCorrectRally={updateRally}
         onTag={addShot}
         history={state.matches.filter(isOnProfile)}
         clips={(state.clips ?? []).filter((clip) => clip.matchId === match.id)}

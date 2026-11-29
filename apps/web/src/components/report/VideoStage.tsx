@@ -137,6 +137,23 @@ export function VideoStage({
         <button type="button" className="grid h-11 w-11 place-items-center rounded-full bg-white/10" onClick={onNext} aria-label="Punto successivo">
           <SkipForward size={18} />
         </button>
+        <button
+          type="button"
+          className="min-h-11 rounded-full bg-white/10 px-3 text-xs font-semibold"
+          onClick={() => {
+            const video = videoRef.current;
+            if (!video) {
+              timeRef.current = 0;
+              setTime(0);
+              setPlaying(true);
+              return;
+            }
+            if (video.currentTime > length - 0.4) video.currentTime = 0;
+            video.play().catch(() => undefined);
+          }}
+        >
+          Senza pause
+        </button>
         <span className="ml-auto font-display text-sm tabular-nums text-sand">
           {formatTime(time)} / {formatTime(length)}
         </span>

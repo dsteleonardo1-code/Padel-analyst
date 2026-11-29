@@ -3,6 +3,7 @@ export const FREE_ANALYSES_PER_MONTH = 2;
 export const FREE_REELS_PER_MONTH = 1;
 export const PRICE_MONTH_EUR = 4.99;
 export const PRICE_YEAR_EUR = 39;
+export const PRICE_MATCH_EUR = 2.99;
 
 export const SUPABASE_URL_ENV = "NEXT_PUBLIC_SUPABASE_URL";
 export const SUPABASE_ANON_ENV = "NEXT_PUBLIC_SUPABASE_ANON_KEY";
@@ -32,7 +33,15 @@ export function supabaseConfigured(): boolean {
 
 export function priceLine(): string {
   const month = PRICE_MONTH_EUR.toFixed(2).replace(".", ",");
-  return `Premium, più avanti: €${month}/mese oppure €${PRICE_YEAR_EUR}/anno.`;
+  const match = PRICE_MATCH_EUR.toFixed(2).replace(".", ",");
+  return `Premium: €${month}/mese, €${PRICE_YEAR_EUR}/anno, oppure €${match} a partita. Nessun piano settimanale. Pagamento non attivo.`;
+}
+
+/** Local flag only. Nothing is charged. */
+export function mockPremium(account: Account): Account {
+  const next = { ...account, plan: "premium" as const };
+  saveAccount(next);
+  return next;
 }
 
 export function normalizeEmail(email: string): string {
@@ -191,7 +200,25 @@ export async function absorbMagicReturn(): Promise<Account | null> {
   return next;
 }
 
+async function claimFromFounderFunction(accessToken: string): Promise<number | null> {
+  if (!accessToken || typeof fetch !== "function") return null;
+  const path = `${process.env.NEXT_PUBLIC_BASE_PATH || ""}/api/founder`;
+  try {
+    const response = await fetch(path, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    if (!response.ok) return null;
+    const body = (await response.json()) as { index?: unknown };
+    return typeof body.index === "number" && Number.isFinite(body.index) ? body.index : null;
+  } catch {
+    return null;
+  }
+}
+
 async function claimSignupIndex(accessToken: string, email: string): Promise<number | null> {
+  const fromFunction = await claimFromFounderFunction(accessToken);
+  if (typeof fromFunction === "number") return fromFunction;
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) return null;

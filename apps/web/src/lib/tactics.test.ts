@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { PADEL_SIZE, TENNIS_SIZE } from "./courtPlan";
 import { courtFrame, idealSpots } from "./tactics";
 import type { Shot } from "./types";
 
@@ -27,17 +28,17 @@ describe("top-down positions", () => {
   it("keeps the pair level at the net after an attack and deep when defending", () => {
     const attack = idealSpots("padel", "attack", null);
     expect(attack.self.y).toBeCloseTo(attack.mate.y);
-    expect(attack.self.y).toBeGreaterThan(0.35);
-    expect(attack.self.y).toBeLessThan(0.5);
+    expect(attack.self.y).toBeGreaterThan(PADEL_SIZE.serviceFromBaselineM);
+    expect(attack.self.y).toBeLessThan(PADEL_SIZE.lengthM / 2);
     const defense = idealSpots("padel", "defense", 0.2);
-    expect(defense.self.y).toBeLessThan(0.2);
+    expect(defense.self.y).toBeLessThan(PADEL_SIZE.serviceFromBaselineM);
     expect(defense.self.x).toBeLessThan(defense.mate.x);
   });
 
   it("pulls a tennis player back toward the middle after the shot", () => {
     const spots = idealSpots("tennis", "neutral", 0.2);
-    expect(Math.abs(spots.self.x - 0.5)).toBeLessThan(0.2);
-    expect(spots.self.y).toBeLessThan(0.25);
+    expect(Math.abs(spots.self.x - TENNIS_SIZE.widthM / 2)).toBeLessThan(1.6);
+    expect(spots.self.y).toBeLessThan(TENNIS_SIZE.serviceFromBaselineM);
   });
 
   it("flags a player who is far from the recommended spot", () => {

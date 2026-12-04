@@ -1,8 +1,10 @@
+import { courtSize, normToMeters } from "./courtPlan";
 import type { Shot, Sport } from "./types";
 
 export type Role = "self" | "mate" | "oppA" | "oppB";
 export type Phase = "defense" | "attack" | "neutral";
 
+/** Metres from the left sideline and from the near baseline. */
 export interface Spot {
   x: number;
   y: number;
@@ -16,31 +18,41 @@ export interface Placed {
   far: boolean;
 }
 
-const FAR = 0.18;
+const FAR_M = 2.2;
 
-function clamp(value: number): number {
-  return Math.min(0.92, Math.max(0.08, value));
+function clampMeter(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
 }
 
-/** Basic shapes. Nobody crosses the net: 0 is your baseline, 0.5 is the net. */
+/** Recommended spots in metres. Nobody stands on the far side of the net. */
 export function idealSpots(sport: Sport, phase: Phase, ballX: number | null): Record<Role, Spot> {
+  const size = courtSize(sport);
+  const net = size.lengthM / 2;
   const attack = phase === "attack";
   const defense = phase === "defense";
-  const ownY = sport === "tennis" ? 0.16 : attack ? 0.4 : defense ? 0.14 : 0.28;
-  const theirY = sport === "tennis" ? 0.84 : attack ? 0.78 : defense ? 0.62 : 0.72;
+  const ownY = sport === "tennis" ? (defense ? 1.8 : attack ? 9.2 : 2.3) : defense ? 1.8 : attack ? 8.4 : 4;
+  const left = sport === "tennis" ? 3.1 : 2.7;
+  const right = size.widthM - left;
   const spots: Record<Role, Spot> = {
-    self: { x: 0.32, y: ownY },
-    mate: { x: 0.68, y: ownY },
-    oppA: { x: 0.34, y: theirY },
-    oppB: { x: 0.66, y: theirY },
+    self: { x: left, y: ownY },
+    mate: { x: right, y: ownY },
+    oppA: { x: left, y: size.lengthM - ownY },
+    oppB: { x: right, y: size.lengthM - ownY },
   };
-  if (ballX == null) return spots;
-  const toward = clamp(ballX);
-  const own = toward < 0.5 ? "self" : "mate";
-  spots[own] = { x: clamp(spots[own].x + (toward - spots[own].x) * 0.45), y: spots[own].y };
+  if (ownY >= net) spots.self.y = net - 1.2;
+  if (spots.mate.y >= net) spots.mate.y = net - 1.2;
+  if (ballX != null) {
+    const ball = clampMeter(ballX * size.widthM, 0.4, size.widthM - 0.4);
+    const own = ball < size.widthM / 2 ? "self" : "mate";
+    spots[own] = {
+      x: clampMeter(spots[own].x + (ball - spots[own].x) * 0.45, 0.6, size.widthM - 0.6),
+      y: spots[own].y,
+    };
+  }
   if (sport === "tennis" && phase !== "attack") {
-    spots.self = { x: clamp(0.5 + (spots.self.x - 0.5) * 0.35), y: ownY };
-    spots.mate = { x: clamp(0.5 + (spots.mate.x - 0.5) * 0.35), y: ownY };
+    const mid = size.widthM / 2;
+    spots.self = { x: mid + (spots.self.x - mid) * 0.35, y: spots.self.y };
+    spots.mate = { x: mid + (spots.mate.x - mid) * 0.35, y: spots.mate.y };
   }
   return spots;
 }
@@ -55,7 +67,7 @@ export function phaseAt(shots: Shot[], time: number): Phase {
   return "neutral";
 }
 
-function lerp(shots: Shot[], time: number): Spot | null {
+function lerp(shots: Shot[], time: number, sport: Sport): Spot | null {
   if (!shots.length) return null;
   const ordered = [...shots].sort((a, b) => a.tImpact - b.tImpact);
   let prev: Shot | null = null;
@@ -69,19 +81,18 @@ function lerp(shots: Shot[], time: number): Spot | null {
   }
   const anchor = prev ?? next;
   if (!anchor) return null;
-  if (!prev || !next || next.tImpact - prev.tImpact > 5) {
-    return { x: clamp(anchor.impactX), y: clamp(anchor.impactY) };
-  }
+  if (!prev || !next || next.tImpact - prev.tImpact > 5) return normToMeters(sport, anchor.impactX, anchor.impactY);
   const mix = (time - prev.tImpact) / (next.tImpact - prev.tImpact);
-  return {
-    x: clamp(prev.impactX + (next.impactX - prev.impactX) * mix),
-    y: clamp(prev.impactY + (next.impactY - prev.impactY) * mix),
-  };
+  return normToMeters(
+    sport,
+    prev.impactX + (next.impactX - prev.impactX) * mix,
+    prev.impactY + (next.impactY - prev.impactY) * mix,
+  );
 }
 
 function farFrom(measured: Spot | null, ideal: Spot): boolean {
   if (!measured) return false;
-  return Math.hypot(measured.x - ideal.x, measured.y - ideal.y) > FAR;
+  return Math.hypot(measured.x - ideal.x, measured.y - ideal.y) > FAR_M;
 }
 
 export interface CourtFrame {
@@ -113,10 +124,10 @@ export function courtFrame(
   const ball = [...shots].filter((shot) => shot.tImpact <= time).sort((a, b) => b.tImpact - a.tImpact)[0];
   const ideal = idealSpots(sport, phase, ball?.landX ?? null);
   const measured: Record<Role, { spot: Spot | null; id: string | null }> = {
-    self: { spot: lerp(mine, time), id: focusId },
-    mate: { spot: lerp(mates, time), id: mates[0]?.playerId ?? null },
-    oppA: { spot: lerp(foes.filter((shot) => shot.playerId === leftFoe[0]), time), id: leftFoe[0] ?? null },
-    oppB: { spot: lerp(foes.filter((shot) => shot.playerId === leftFoe[1]), time), id: leftFoe[1] ?? null },
+    self: { spot: lerp(mine, time, sport), id: focusId },
+    mate: { spot: lerp(mates, time, sport), id: mates[0]?.playerId ?? null },
+    oppA: { spot: lerp(foes.filter((shot) => shot.playerId === leftFoe[0]), time, sport), id: leftFoe[0] ?? null },
+    oppB: { spot: lerp(foes.filter((shot) => shot.playerId === leftFoe[1]), time, sport), id: leftFoe[1] ?? null },
   };
   const players = (Object.keys(measured) as Role[]).map((role) => {
     const row = measured[role];
@@ -128,7 +139,8 @@ export function courtFrame(
       far: farFrom(row.spot, ideal[role]),
     };
   });
-  const net = mine.filter((shot) => shot.impactY >= 0.32).length;
+  const size = courtSize(sport);
+  const net = mine.filter((shot) => shot.impactY * size.lengthM >= size.netSideM).length;
   const known = mine.length;
   return {
     phase,

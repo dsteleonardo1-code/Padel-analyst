@@ -14,12 +14,14 @@ import { causeLabel, it, outcomeLabel, reasonLabel, shotLabel, situationLabel, s
 import { encodeShare } from "@/lib/share";
 import { isError, pairStats, playerShots, quarters, serveStats, summarize } from "@/lib/stats";
 import type { CourtCalibration, CourtZone, ErrorCause, ErrorReason, IntensityStrip, Match, PhysicalReport, Player, PointPhase, Rally, SessionKind, Shot, ShotOutcome, ShotType, UserClip } from "@/lib/types";
+import { pointLines } from "@/lib/pointStats";
 import { trainingStats } from "@/lib/training";
 import { ScoreTrio } from "../ScoreTrio";
 import { Banner, Button, ExampleMark, Fold, Select, SourceMark } from "../ui";
 import { AnalystBoard } from "./AnalystBoard";
 import { ClipRail } from "./ClipRail";
 import { CourtMap } from "./CourtMap";
+import { PointBoard } from "./PointBoard";
 import { FieldTools } from "./FieldTools";
 import { HeatStrip } from "./HeatStrip";
 import { ShotTimeline } from "./ShotTimeline";
@@ -115,6 +117,7 @@ export function ReportView({
     return true;
   });
   const rallyList = rallies.filter((rally) => rally.matchId === match.id).sort((a, b) => a.number - b.number);
+  const points = useMemo(() => pointLines(shots, rallies, focusId, match.id), [shots, rallies, focusId, match.id]);
 
   function onFrameTap(point: { x: number; y: number }) {
     if (tapMode === "corners") {
@@ -327,6 +330,7 @@ export function ReportView({
         </div>
         <ScoreTrio unforced={summary.unforced} forced={summary.forced} winners={summary.winners} />
         {match.sessionKind === "training" && <TrainingPanel shots={mine} />}
+        {match.sessionKind !== "training" && <PointBoard lines={points} onJump={jump} />}
         <SeiTu
           shots={mine}
           rallies={rallyList}

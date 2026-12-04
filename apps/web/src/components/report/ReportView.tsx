@@ -8,6 +8,7 @@ import { summarizeTrack } from "@/lib/physical";
 import { motionForMatch } from "@/lib/navarro-motion";
 import { sampleVideo } from "@/lib/sampleVideo";
 import { demoVideo } from "@/lib/demo";
+import { coachSheet } from "@/lib/coach";
 import { downloadText, shotsToCsv } from "@/lib/csv";
 import { appPath, cx, formatPct, formatTime, uid } from "@/lib/format";
 import { causeLabel, it, outcomeLabel, reasonLabel, shotLabel, situationLabel, sportLabel } from "@/lib/i18n";
@@ -630,6 +631,20 @@ export function ReportView({
           onClick={() => downloadText(`fondocampo-${match.id}.csv`, shotsToCsv(shots.filter((shot) => shot.matchId === match.id), players))}
         >
           Esporta CSV
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          onClick={() => downloadText(`maestro-${match.id}.txt`, coachSheet({
+            player: player?.name ?? "Giocatore",
+            sport: sportLabel[match.sport],
+            date: match.date,
+            lines: points,
+            clips: clips.filter((clip) => clip.matchId === match.id).map((clip) => ({ t0: clip.t0, t1: clip.t1 })),
+            notes: priorities.map((item) => ({ title: item.title, t: item.t })),
+          }))}
+        >
+          Scheda maestro
         </Button>
         <Button type="button" variant="sand" onClick={() => window.print()}>
           Esporta PDF

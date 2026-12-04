@@ -129,11 +129,12 @@ export function courtFrame(
     oppA: { spot: lerp(foes.filter((shot) => shot.playerId === leftFoe[0]), time, sport), id: leftFoe[0] ?? null },
     oppB: { spot: lerp(foes.filter((shot) => shot.playerId === leftFoe[1]), time, sport), id: leftFoe[1] ?? null },
   };
+  const roleName: Record<Role, string> = { self: "Tu", mate: "Compagno", oppA: "Avversario", oppB: "Altro avversario" };
   const players = (Object.keys(measured) as Role[]).map((role) => {
     const row = measured[role];
     return {
       role,
-      name: row.id ? names.get(row.id) ?? role : role,
+      name: row.id ? names.get(row.id) ?? roleName[role] : roleName[role],
       measured: row.spot,
       ideal: ideal[role],
       far: farFrom(row.spot, ideal[role]),

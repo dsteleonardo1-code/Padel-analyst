@@ -1,3 +1,4 @@
+import { recognizeShot } from "./shotKind";
 import type { BodySide, Hand, ShotOutcome, ShotType, Sport } from "./types";
 
 export interface MotionBlob {
@@ -192,6 +193,9 @@ export interface ClassifyInput {
   ballY: number | null;
   heightProxy: number;
   courtVisible: boolean;
+  /** Set only when a wrist is above the torso. */
+  overhead?: boolean;
+  atGlass?: boolean;
 }
 
 export interface ClassifiedGuess {
@@ -202,61 +206,26 @@ export interface ClassifiedGuess {
   note: string;
 }
 
-function bodyFromBall(hand: Hand, playerX: number, ballX: number | null, index: number): "forehand" | "backhand" {
-  if (ballX == null) return index % 2 === 0 ? "forehand" : "backhand";
-  const ballOnRight = ballX >= playerX;
-  if (hand === "right") return ballOnRight ? "forehand" : "backhand";
-  return ballOnRight ? "backhand" : "forehand";
-}
-
-/** Low-confidence guess. Outcomes stay unclassified: the browser does not measure lines. */
+/** Names the shot. The outcome stays unclassified until the court lines are known. */
 export function classifyHeuristic(input: ClassifyInput): ClassifiedGuess {
-  const cap = input.courtVisible ? 0.55 : 0.32;
-  const side = bodyFromBall(input.hand, input.imageX, input.ballX, input.indexInRally);
-  const note = input.courtVisible
-    ? "Stima dal movimento. L'esito non è classificato: senza omografia non distinguiamo rete e fuori."
-    : "Campo poco visibile. Colpo non affidabile: trattalo come stima debole o non classificato.";
-
-  let type: ShotType = "unclassified";
-  let body: BodySide = "unknown";
-  let confidence = 0.18;
-
-  if (!Number.isFinite(input.imageY)) {
-    type = "unclassified";
-  } else if (input.indexInRally === 0 && input.imageY > 0.5) {
-    type = "serve";
-    body = input.sport === "padel" ? "forehand" : "overhead";
-    confidence = 0.46;
-  } else if (input.indexInRally === 1 && input.imageY > 0.45) {
-    type = "return";
-    body = side;
-    confidence = 0.4;
-  } else if (input.heightProxy > 0.82) {
-    type = "smash";
-    body = "overhead";
-    confidence = 0.34;
-  } else if (input.sport === "padel" && input.heightProxy > 0.62 && input.imageY < 0.7) {
-    type = "bandeja";
-    body = "overhead";
-    confidence = 0.3;
-  } else if (input.imageY < 0.5 && input.imageY > 0.28) {
-    type = side === "forehand" ? "forehand_volley" : "backhand_volley";
-    body = side;
-    confidence = 0.33;
-  } else if (input.imageY >= 0.5) {
-    type = side === "forehand" ? "forehand" : "backhand";
-    body = side;
-    confidence = 0.3;
-  }
-
-  if (!input.courtVisible && type !== "unclassified") confidence *= 0.6;
-
+  const cap = input.courtVisible ? 0.56 : 0.32;
+  const read = recognizeShot({
+    sport: input.sport,
+    hand: input.hand,
+    depth: Number.isFinite(input.imageY) ? 1 - input.imageY : null,
+    playerX: input.imageX,
+    ballX: input.ballX,
+    overhead: input.overhead === true,
+    atGlass: input.atGlass === true,
+    indexInRally: input.indexInRally,
+  });
+  const confidence = input.courtVisible ? read.confidence : Math.min(0.32, Math.round(read.confidence * 0.6 * 100) / 100);
   return {
-    type,
-    bodySide: body,
+    type: read.type,
+    bodySide: read.bodySide,
     outcome: "unclassified",
-    confidence: Math.min(cap, Math.round(confidence * 100) / 100),
-    note,
+    confidence: Math.min(cap, confidence),
+    note: input.courtVisible ? read.note : "Campo poco visibile. Il nome del colpo è una stima debole.",
   };
 }
 

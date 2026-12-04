@@ -179,6 +179,7 @@ export async function analyzeVideoElement(options: {
   const ballByImpact = new Map<number, { x: number; y: number } | null>();
   const flightByImpact = new Map<number, Array<{ t: number; x: number; y: number }>>();
   const whoByImpact = new Map<number, "self" | "mate" | "opponent" | "unknown">();
+  const overheadByImpact = new Map<number, boolean>();
   const idByImpact = new Map<number, number | null>();
   const touchByImpact = new Map<number, boolean | null>();
   let ballFixes = 0;
@@ -224,6 +225,10 @@ export async function analyzeVideoElement(options: {
       idByImpact.set(impact.t, hitterId);
       const hitter = near.find((person) => person.id === hitterId) ?? null;
       whoByImpact.set(impact.t, hitter ? roleOf(hitter.id, selfId, hitter.side, selfSide) : "unknown");
+      overheadByImpact.set(
+        impact.t,
+        hitter ? hitter.wrists.some((wrist) => wrist.y < hitter.box.y - hitter.box.h * 0.35) : false,
+      );
       const laterTouch = fixes.some((ball) => {
         if (ball.t < impact.t + 0.25) return false;
         const around = peopleAt(ball.t);
@@ -298,6 +303,8 @@ export async function analyzeVideoElement(options: {
         ballY: ballByImpact.get(impact.t)?.y ?? null,
         heightProxy: 1 - impact.y,
         courtVisible,
+        overhead: overheadByImpact.get(impact.t) === true,
+        atGlass: impact.y > 0.88,
       });
       const call = calls[index];
       shots.push({

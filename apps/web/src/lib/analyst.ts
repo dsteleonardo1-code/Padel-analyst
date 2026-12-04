@@ -1,4 +1,4 @@
-import { buildAdvice, type AdviceItem } from "./advice";
+import { buildAdvice, pressureAdvice, type AdviceItem } from "./advice";
 import { shotLabel } from "./i18n";
 import { isError, playerShots, summarize, type PlayerSummary } from "./stats";
 import type { CourtZone, Match, PointPhase, Rally, Shot, ShotOutcome, ShotType, Situation } from "./types";
@@ -163,8 +163,9 @@ export function pressureErrors(shots: Shot[]): { errors: number; tagged: boolean
 }
 
 export function topPriorities(shots: Shot[], playerId: string): AdviceItem[] {
-  const advice = buildAdvice(shots, playerId);
-  return [advice.primary, ...advice.secondary].filter((item): item is AdviceItem => item != null).slice(0, 3);
+  const advice = buildAdvice(playerShots(shots, playerId), playerId);
+  const pressure = pressureAdvice(playerShots(shots, playerId));
+  return [pressure, advice.primary, ...advice.secondary].filter((item): item is AdviceItem => item != null).slice(0, 3);
 }
 
 export function previousSheet(matches: Match[], current: Match): Match | null {

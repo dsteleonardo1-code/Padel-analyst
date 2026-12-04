@@ -39,6 +39,25 @@ function clusterTitle(type: ShotType, reason: ErrorReason, share: number): strin
   return copy.title;
 }
 
+/** Share of backhands missed while the shot was marked under pressure. */
+export function pressureAdvice(shots: Shot[]): AdviceItem | null {
+  const backhands = shots.filter((shot) => shot.type === "backhand" || shot.type === "backhand_volley");
+  const missed = backhands.filter((shot) => isError(shot.outcome) && shot.pressured === true);
+  if (backhands.length < 4 || missed.length === 0) return null;
+  const share = missed.length / backhands.length;
+  const example = [...missed].sort((a, b) => a.tImpact - b.tImpact)[0];
+  return {
+    key: "pressure-backhand",
+    title: `${Math.round(share * 100)}% rovesci sbagliati sotto pressione`,
+    explanation: `${missed.length} rovesci sotto pressione su ${backhands.length} rovesci finiscono in errore.`,
+    drill: "Dieci rovesci comodi, poi dieci con un avversario che chiude lo spazio.",
+    success: "La quota di errori sotto pressione scende nella sessione dopo.",
+    count: missed.length,
+    t: example?.tImpact ?? null,
+    shotId: example?.id ?? null,
+  };
+}
+
 export function buildAdvice(shots: Shot[], playerId: string): AdviceReport {
   const mine = playerShots(shots, playerId);
   const errors = mine.filter((shot) => isError(shot.outcome) && shot.errorReason);

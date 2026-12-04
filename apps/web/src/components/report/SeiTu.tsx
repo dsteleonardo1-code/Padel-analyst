@@ -25,8 +25,8 @@ export function SeiTu({
 
   return (
     <section className="space-y-3" data-testid="sei-tu">
-      <h2 className="font-display text-2xl font-extrabold leading-none">Sei tu?</h2>
-      <p className="text-sm text-mute">Ogni numero porta la sua confidenza. Sotto 50% è una stima da correggere, con un tocco.</p>
+      <h2 className="font-display text-2xl font-extrabold leading-none">Controlla i numeri</h2>
+      <p className="text-sm text-mute">Accanto a ogni numero vedi quanto è preciso. Sotto il 50% è una stima: toccalo per correggerlo.</p>
       <ul className="space-y-2">
         {checks.map((row) => (
           <li key={row.id} className="surface px-3 py-3">
@@ -35,7 +35,7 @@ export function SeiTu({
               <span className="font-display text-3xl font-extrabold leading-none">{row.value}</span>
             </div>
             <p className={`mt-1 text-xs ${row.low ? "text-coral" : "text-mute"}`}>
-              Confidenza {Math.round(row.confidence * 100)}%{row.low ? " · da verificare" : ""}
+              Precisione: {Math.round(row.confidence * 100)}%{row.low ? " · da correggere" : ""}
             </p>
             {row.low && (
               <div className="mt-2 flex flex-wrap gap-2">

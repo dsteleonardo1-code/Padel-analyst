@@ -220,7 +220,7 @@ export function callRally(shots: RallyShotInput[], space: CourtSpace = "court"):
     lastHitter: null,
     isLast: call.isLast,
     confidence: 0.36,
-    note: "Senza i quattro angoli del campo l'esito è da verificare.",
+    note: "Senza i quattro angoli del campo l'esito è da controllare.",
   }));
 }
 
@@ -248,7 +248,7 @@ function judgeShot(shot: RallyShotInput, index: number, count: number): RallySho
         lastHitter: shot.hitter,
         isLast: true,
         confidence: 0.22,
-        note: "Palla non seguita dopo il colpo. Esito da verificare.",
+        note: "Non ho seguito la palla dopo il colpo. Esito da controllare.",
       };
     }
     const ball = shot.ball ?? inferEnd(flight, "court");

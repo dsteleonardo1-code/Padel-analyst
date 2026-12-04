@@ -35,14 +35,14 @@ export function AnalystBoard({
     <div className="space-y-3">
       {delta && (
         <p className="text-center text-sm">
-          vs prima · errori <Delta value={delta.errors} downIsGood /> · vincenti <Delta value={delta.winners} />
+          Rispetto all'ultima scheda · errori <Delta value={delta.errors} downIsGood /> · vincenti <Delta value={delta.winners} />
         </p>
       )}
 
       <section>
-        <h2 className="mb-2 font-display text-lg font-bold">Allenare</h2>
+        <h2 className="mb-2 font-display text-lg font-bold">Cosa allenare</h2>
         {priorities.length === 0 ? (
-          <p className="surface px-3 py-4 text-sm text-mute">Segna gli errori per avere le priorità.</p>
+          <p className="surface px-3 py-4 text-sm text-mute">Segna gli errori e ti dico da dove partire.</p>
         ) : (
           <ol className="space-y-2">
             {priorities.map((item, index) => (
@@ -73,7 +73,7 @@ export function AnalystBoard({
           </p>
         </div>
         {types.length === 0 ? (
-          <p className="text-sm text-mute">Nessun colpo classificato.</p>
+          <p className="text-sm text-mute">Nessun colpo letto.</p>
         ) : (
           <BarChart rows={types.map((row) => ({ id: row.id, label: row.label, errors: row.errors, winners: row.winners }))} />
         )}

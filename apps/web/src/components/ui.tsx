@@ -100,7 +100,7 @@ export function ExampleMark({ className }: { className?: string }) {
 
 export function SourceMark({ source, example, hand = false }: { source: AnalysisSource; example: boolean; hand?: boolean }) {
   if (hand) {
-    return <span className="rounded-full border border-lime/40 bg-lime/10 px-2 py-0.5 text-[11px] font-bold tracking-wide text-lime">Tag manuale</span>;
+    return <span className="rounded-full border border-lime/40 bg-lime/10 px-2 py-0.5 text-[11px] font-bold tracking-wide text-lime">Segnato a mano</span>;
   }
   if (example && source === "browser_heuristic") {
     return <span className="rounded-full border border-clay/50 bg-clay/15 px-2 py-0.5 text-[11px] font-bold text-clay">{it.estimate}</span>;

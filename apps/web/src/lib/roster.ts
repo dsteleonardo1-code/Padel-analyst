@@ -31,8 +31,8 @@ export function rosterRows(shots: Shot[], focusId: string, names: Map<string, st
   rows.sort((a, b) => sideRank(a.side) - sideRank(b.side) || b.shots - a.shots);
   const opponents = rows.filter((row) => row.side === "opponent").length;
   const note = opponents < 2
-    ? "I due avversari non sono separati: i colpi dall'altra parte restano insieme."
-    : "Quattro tracce distinte. Il confronto usa solo i colpi già attribuiti.";
+    ? "I due dall'altra parte sono ancora insieme: non li distinguo."
+    : "Te, il compagno e i due avversari, sui colpi già letti.";
   return { rows, note };
 }
 

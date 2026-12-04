@@ -146,8 +146,8 @@ export function courtFrame(
     phase,
     players,
     note: known
-      ? "I pallini seguono i colpi già letti, non la corsa continua. I fantasmi sono la posizione di base."
-      : "Nessun colpo del giocatore. Mostro solo la posizione di base.",
+      ? "I pallini seguono i colpi già letti. Quelli sbiaditi sono dove conviene stare."
+      : "Ancora nessun colpo tuo. Si vede solo dove conviene stare.",
     netShare: known ? net / known : null,
     baselineShare: known ? (known - net) / known : null,
     heat: heatOf(mine),

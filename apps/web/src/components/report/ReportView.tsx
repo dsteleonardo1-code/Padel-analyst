@@ -361,10 +361,10 @@ export function ReportView({
             }
           }}
         />
-        <p className="text-center text-xs text-mute">{rating ? rating.line : "Indice dopo 4 colpi classificati."}</p>
+        <p className="text-center text-xs text-mute">{rating ? rating.line : "Il voto arriva dopo 4 colpi letti."}</p>
         {(match.limitNote || match.confidenceNote) && (
           <details className="text-xs text-mute">
-            <summary className="min-h-11 cursor-pointer text-lime">Fonte</summary>
+            <summary className="min-h-11 cursor-pointer text-lime">Nota sui numeri</summary>
             {match.confidenceNote && <p className="mt-1 text-clay">{match.confidenceNote}</p>}
             {match.limitNote && <p className="mt-1 leading-relaxed">{match.limitNote}</p>}
           </details>
@@ -406,7 +406,7 @@ export function ReportView({
 
       {others.length > 1 && onFocus && (
         <label className="block text-sm">
-          <span className="mb-1 block text-mute">Giocatore seguito</span>
+          <span className="mb-1 block text-mute">Di chi è la scheda</span>
           <Select value={focusId} onChange={(event) => onFocus(event.target.value)}>
             {others.map((id) => (
               <option key={id} value={id}>
@@ -417,7 +417,7 @@ export function ReportView({
         </label>
       )}
 
-      <Fold title="Perché">
+      <Fold title="Come è andata">
         {summary.byReason.length === 0 ? (
           <p className="text-sm text-mute">{it.unobserved}</p>
         ) : (
@@ -436,7 +436,7 @@ export function ReportView({
                 <span>{shotLabel[row.type]}</span>
                 <span className="text-mute">
                   {row.errors} errori su {row.total}
-                  {row.errorRate == null ? " · tasso non osservato chiaramente" : ` · ${formatPct(row.errorRate)}`}
+                  {row.errorRate == null ? " · ancora da vedere" : ` · ${formatPct(row.errorRate)} errori`}
                 </span>
               </div>
               <div className="mt-1 h-2 rounded-full bg-white/10">
@@ -447,7 +447,7 @@ export function ReportView({
         </div>
       </Fold>
 
-      <Fold title="Cosa fai bene">
+      <Fold title="I tuoi punti forti">
         {advice.strengths.length === 0 ? (
           <p className="text-sm text-mute">{it.unobserved}</p>
         ) : (
@@ -498,14 +498,14 @@ export function ReportView({
 
       <RosterBoard shots={shots.filter((shot) => shot.matchId === match.id)} focusId={focusId} names={new Map(players.map((item) => [item.id, item.name]))} />
       {match.sport === "padel" && (
-        <Fold title="Coppia">
+        <Fold title="Con il compagno">
           <p className="text-sm">
             {match.side === "left" ? "Sinistra" : "Destra"} · compagno {pair.partnerWinners} vincenti, {pair.partnerErrors} errori
           </p>
         </Fold>
       )}
 
-      <Fold title="Nel tempo">
+      <Fold title="Durante la partita">
         <ul className="space-y-2">
           {blocks.map((block) => (
             <li key={block.label} className="flex items-center justify-between text-sm">
@@ -568,16 +568,16 @@ export function ReportView({
               <p className="text-xs text-mute">
                 {shot.errorCause ? causeLabel[shot.errorCause] : ""}
                 {shot.pressured ? " · pressione" : ""}
-                {shot.manuallyCorrected ? " · a mano" : ` · ${Math.round(shot.confidence * 100)}%`}
+                {shot.manuallyCorrected ? " · corretto a mano" : ` · preciso ${Math.round(shot.confidence * 100)}%`}
               </p>
             </article>
           </li>
         ))}
-        {visible.length === 0 && <li className="text-sm text-mute">Nessun colpo con questo filtro.</li>}
+        {visible.length === 0 && <li className="text-sm text-mute">Nessun colpo in questa lista.</li>}
       </ul>
 
       {match.unclassifiedSegments.length > 0 && (
-        <Fold title="Non classificato">
+        <Fold title="Da rivedere">
           <ul className="mt-2 space-y-2 text-sm">
             {match.unclassifiedSegments.map((segment) => (
               <li key={`${segment.t0}-${segment.note}`}>
@@ -611,7 +611,7 @@ export function ReportView({
           forced: summary.forced,
           winners: summary.winners,
           rating: rating?.score ?? null,
-          line: rating?.line ?? "Pochi colpi classificati",
+          line: rating?.line ?? "Pochi colpi letti",
           example: match.example,
           manual: match.confidenceNote.includes("colpi segnati a mano"),
           extra: physical

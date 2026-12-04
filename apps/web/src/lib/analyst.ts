@@ -251,7 +251,7 @@ export function matchRating(shots: Shot[]): { score: number; line: string } | nu
   const errors = classified.filter((shot) => isError(shot.outcome)).length;
   const raw = 50 + ((winners - errors) / classified.length) * 50;
   const score = Math.round(Math.min(100, Math.max(0, raw)));
-  return { score, line: `${winners} vincenti, ${errors} errori, su ${classified.length} colpi.` };
+  return { score, line: `${winners} vincenti e ${errors} errori, su ${classified.length} colpi letti.` };
 }
 
 export function placeZone(shot: Shot, zone: CourtZone): Shot {

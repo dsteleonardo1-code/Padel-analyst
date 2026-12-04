@@ -16,7 +16,7 @@ export function formatDate(iso: string): string {
 }
 
 export function formatPct(value: number | null): string {
-  if (value == null || Number.isNaN(value)) return "Non osservato chiaramente";
+  if (value == null || Number.isNaN(value)) return "Ancora da vedere";
   return `${Math.round(value * 100)}%`;
 }
 

@@ -221,7 +221,7 @@ export function Wizard({ resumeId }: { resumeId?: string }) {
         source: "browser_heuristic",
         durationSec: duration,
         confidenceNote:
-          "Stima euristica sul dispositivo, senza modello addestrato. Gli esiti restano non classificati perché le linee non sono misurate.",
+          "Lettura fatta sul telefono. Senza le linee del campo gli esiti restano da controllare.",
         observation: {
           court: analysis.greenMean >= 0.08,
           ball: analysis.ballSeenRatio > 0.04,

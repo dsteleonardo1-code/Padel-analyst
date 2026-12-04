@@ -101,7 +101,7 @@ export function buildGalanSheet(): { player: Player; match: Match; rallies: Rall
     source: "browser_heuristic",
     durationSec: peaksFile.duration,
     confidenceNote:
-      "STIMA automatica, senza modello addestrato. ESEMPIO di prova: gli esiti restano non classificati.",
+      "ESEMPIO di prova: gli esiti restano da controllare.",
     observation: { court: false, ball: false, pose: false, position: false },
     unclassifiedSegments: [
       {

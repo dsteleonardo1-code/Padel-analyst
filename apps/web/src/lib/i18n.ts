@@ -6,16 +6,16 @@ export const it = {
   tagline: "Analista di padel e tennis, in tasca.",
   example: "ESEMPIO",
   estimate: "STIMA",
-  local: "LOCALE",
+  local: "Sul telefono",
   manual: "Corretto a mano",
-  unobserved: "Non osservato chiaramente",
-  unclassified: "Non classificato",
+  unobserved: "Ancora da vedere",
+  unclassified: "Non chiaro",
   privacy:
-    "In questa versione pubblica il video resta sul telefono. Il link condiviso non include il filmato.",
+    "Il video resta sul telefono. Il link condiviso non include il filmato.",
   heuristicBanner:
-    "Stima euristica, senza un modello addestrato. La confidenza dice quanto è fragile il riconoscimento.",
+    "Lettura fatta sul telefono. Accanto ai numeri c'è quanto sono precisi.",
   exampleBanner:
-    "ESEMPIO — partita dimostrativa, non ricavata dal tuo video. Numeri e confidenze sono illustrativi.",
+    "ESEMPIO — non è la tua partita. I numeri servono solo a far vedere la scheda.",
   installIos: "Su iPhone: condividi in Safari e scegli «Aggiungi a Home».",
   installAndroid: "Puoi installare Fondocampo e aprirlo a schermo intero.",
   nav: {
@@ -60,15 +60,15 @@ export const shotLabel: Record<ShotType, string> = {
   drop_shot: "Drop shot",
   passing: "Passante",
   approach: "Approccio",
-  unclassified: "Non classificato",
+  unclassified: "Non chiaro",
 };
 
 export const outcomeLabel: Record<ShotOutcome, string> = {
   winner: "Vincente",
   unforced_error: "Errore gratuito",
   forced_error: "Errore forzato",
-  neutral: "Neutro",
-  unclassified: "Non classificato",
+  neutral: "In gioco",
+  unclassified: "Non chiaro",
 };
 
 export const reasonLabel: Record<ErrorReason, string> = {
@@ -77,7 +77,7 @@ export const reasonLabel: Record<ErrorReason, string> = {
   wide: "Fuori laterale",
   direct_wall: "Parete diretta",
   double_fault: "Doppio fallo",
-  easy_ball: "Palla facile concessa",
+  easy_ball: "Palla facile regalata",
   position: "Posizione",
   wrong_shot: "Colpo sbagliato",
 };
@@ -94,7 +94,7 @@ export const situationLabel: Record<Situation, string> = {
   attack: "In attacco",
   net: "A rete",
   baseline: "A fondo campo",
-  transition: "In transizione",
+  transition: "A metà campo",
 };
 
 export interface DrillCopy {

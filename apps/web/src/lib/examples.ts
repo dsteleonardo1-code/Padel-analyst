@@ -188,7 +188,7 @@ export function materialize(script: MatchScript): { match: Match; rallies: Rally
         manuallyCorrected: false,
         serveNumber: parsed.type === "serve" ? parsed.serveNumber ?? 1 : null,
         example: true,
-        note: parsed.outcome === "unclassified" ? "Segmento lasciato non classificato, di proposito." : "",
+        note: parsed.outcome === "unclassified" ? "Questo tratto è lasciato da rivedere, di proposito." : "",
       };
       rallyShots.push(shot);
       clock += 2.3;
@@ -232,7 +232,7 @@ export function materialize(script: MatchScript): { match: Match; rallies: Rally
       .map((shot) => ({
         t0: Math.max(0, shot.tImpact - 1),
         t1: shot.tImpact + 1.2,
-        note: "Tratto non classificato: resta in timeline, non viene scartato.",
+        note: "Tratto da rivedere: resta nella timeline, non viene scartato.",
       })),
     limitNote: "",
   };

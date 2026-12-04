@@ -136,7 +136,7 @@ export function priorityHistory(matches: Match[], shots: Shot[], playerId: strin
         date: match.date,
         title: "Nessuna priorità",
         status: "non_osservato" as const,
-        detail: "Non ci sono abbastanza errori classificati.",
+        detail: "Servono più errori segnati.",
       };
     }
     const next = ordered[index + 1];

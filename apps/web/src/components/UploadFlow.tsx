@@ -260,7 +260,7 @@ export function UploadFlow() {
 
       {step === "who" && (
         <section className="rise space-y-4">
-          <h1 className="font-display text-4xl font-extrabold leading-none">Sei tu</h1>
+          <h1 className="font-display text-4xl font-extrabold leading-none">Tocca te</h1>
           <p className="text-sm text-mute">Tocca te stesso nel fotogramma.</p>
           <div className="relative mt-3 overflow-hidden rounded-[2rem] bg-black">
             <canvas
@@ -313,7 +313,7 @@ export function UploadFlow() {
 function Steps({ current }: { current: 1 | 2 | 3 }) {
   return (
     <ol className="grid grid-cols-3 gap-2">
-      {["Video", "Sei tu", "Analizza"].map((label, index) => {
+      {["Video", "Tocca te", "Analizza"].map((label, index) => {
         const number = index + 1;
         const on = number === current;
         return (

@@ -78,8 +78,8 @@ export default function ProfilePage() {
           </div>
           <p className="text-sm text-sand">
             {account.plan === "premium"
-              ? "Partite senza limite. Errori, vincenti e gratuiti letti dal video, con la confidenza sempre visibile. Clip, reel senza segno, PDF."
-              : `Partite ${account.analyses.count} di ${FREE_ANALYSES_PER_MONTH} questo mese. Reel ${account.reels.count} di ${FREE_REELS_PER_MONTH}, con il segno. Gli esiti incerti restano da verificare.`}
+              ? "Partite senza limite. Errori, vincenti e gratuiti letti dal video, con la precisione sempre visibile. Clip, reel senza segno, PDF."
+              : `Partite ${account.analyses.count} di ${FREE_ANALYSES_PER_MONTH} questo mese. Reel ${account.reels.count} di ${FREE_REELS_PER_MONTH}, con il segno. Se un numero è incerto, resta da controllare.`}
           </p>
           <p className="text-sm text-sand">{priceLine()}</p>
           {account.plan === "free" && (

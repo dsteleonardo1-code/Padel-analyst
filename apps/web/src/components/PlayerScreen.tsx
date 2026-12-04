@@ -15,7 +15,7 @@ const statusLabel = {
   in_corso: "In corso",
   migliorato: "Migliorato",
   peggiorato: "Peggiorato",
-  non_osservato: "Non osservato chiaramente",
+  non_osservato: "Ancora da vedere",
 } as const;
 
 export function PlayerScreen() {

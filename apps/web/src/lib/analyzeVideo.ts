@@ -94,7 +94,7 @@ export async function analyzeVideoElement(options: {
   const log: string[] = [];
   log.push(
     covered < duration - 1
-      ? `Sul telefono analizzo i primi ${Math.round(covered / 60)} minuti. Il resto resta non classificato.`
+      ? `Sul telefono leggo i primi ${Math.round(covered / 60)} minuti. Il resto resta da rivedere.`
       : "Prima le quattro persone, poi la palla a 10 fotogrammi al secondo intorno ai colpi.",
   );
   onProgress(2, log[0]);
@@ -171,7 +171,7 @@ export async function analyzeVideoElement(options: {
   const rallies = segmentExchanges(wristShots);
   const greenMean = frames ? courtSum / frames : 0;
   const courtVisible = greenMean >= 0.08;
-  log.push(selfId == null ? "Il tocco non ha agganciato una persona. I colpi restano da verificare." : `Il tocco segue la traccia ${selfId}, non chi si muove di più.`);
+  log.push(selfId == null ? "Non ho tenuto il giocatore che hai toccato. I colpi restano da controllare." : "Seguo il giocatore che hai toccato.");
   log.push(net ? "La rete è quella dei quattro angoli, anche se inquadrata di lato." : "Senza i quattro angoli non decido se la palla ha passato la rete.");
   log.push(`Candidati scambio: ${rallies.length}. Colpi di racchetta: ${wristShots.length}.`);
 
@@ -337,14 +337,14 @@ export async function analyzeVideoElement(options: {
     segments.push({
       t0: 0,
       t1: duration,
-      note: "Nessun colpo distinto. L'intero video resta non classificato: non è stato scartato.",
+      note: "Non ho distinto i colpi. Il video resta tutto da rivedere: non l'ho scartato.",
     });
   }
   if (duration - covered > 1.5) {
     segments.push({
       t0: covered,
       t1: duration,
-      note: "Oltre gli 8 minuti analizzabili sul telefono. Questa parte non è classificata.",
+      note: "Oltre gli 8 minuti che il telefono riesce a leggere. Questa parte è da rivedere.",
     });
   }
   for (const shot of shots) {
@@ -352,7 +352,7 @@ export async function analyzeVideoElement(options: {
       segments.push({
         t0: Math.max(0, shot.tImpact - 0.4),
         t1: shot.tImpact + 0.4,
-        note: "Movimento visto, colpo non classificato.",
+        note: "Ho visto il movimento, il colpo non è chiaro.",
       });
     }
   }

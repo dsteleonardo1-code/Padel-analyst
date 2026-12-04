@@ -43,12 +43,12 @@ describe("four players", () => {
     );
     expect(rows.rows.map((row) => row.side)).toEqual(["self", "mate", "opponent", "opponent"]);
     expect(rows.rows[1]).toMatchObject({ name: "Teo", errors: 1, winners: 0 });
-    expect(rows.note).toContain("Quattro tracce");
+    expect(rows.note).toContain("compagno");
   });
 
   it("says so when the two opponents share one identity", () => {
     const rows = rosterRows([shot("a", "me", 1, "winner"), shot("b", "opp", 2, "winner")], "me", new Map());
     expect(rows.rows.filter((row) => row.side === "opponent")).toHaveLength(1);
-    expect(rows.note).toContain("non sono separati");
+    expect(rows.note).toContain("ancora insieme");
   });
 });

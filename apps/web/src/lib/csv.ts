@@ -11,7 +11,7 @@ export function shotsToCsv(shots: Shot[], players: Player[]): string {
     "esito",
     "motivo_errore",
     "causa",
-    "confidenza",
+    "precisione",
     "corretto_a_mano",
     "esempio",
     "impatto_x",

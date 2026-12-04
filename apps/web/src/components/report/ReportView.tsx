@@ -22,6 +22,7 @@ import { AnalystBoard } from "./AnalystBoard";
 import { ClipRail } from "./ClipRail";
 import { CourtMap } from "./CourtMap";
 import { OverheadCourt } from "./OverheadCourt";
+import { RosterBoard } from "./RosterBoard";
 import { PointBoard } from "./PointBoard";
 import { FieldTools } from "./FieldTools";
 import { HeatStrip } from "./HeatStrip";
@@ -494,6 +495,7 @@ export function ReportView({
         </Fold>
       )}
 
+      <RosterBoard shots={shots.filter((shot) => shot.matchId === match.id)} focusId={focusId} names={new Map(players.map((item) => [item.id, item.name]))} />
       {match.sport === "padel" && (
         <Fold title="Coppia">
           <p className="text-sm">

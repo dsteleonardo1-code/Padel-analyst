@@ -377,6 +377,8 @@ export function ReportView({
         clips={clips}
         calibration={calibration}
         report={physical}
+        intensity={strip?.points?.length ? strip.points : measured}
+        duration={match.durationSec}
         busy={busy}
         progress={progress}
         onMarkIn={() => undefined}

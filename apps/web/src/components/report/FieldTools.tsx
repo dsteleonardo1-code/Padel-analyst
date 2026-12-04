@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { effortSplit, type EffortPoint } from "@/lib/effort";
 import { PADEL_COURT } from "@/lib/homography";
 import { formatTime, uid } from "@/lib/format";
 import type { CourtCalibration, PhysicalReport, UserClip } from "@/lib/types";
@@ -10,6 +11,8 @@ export function FieldTools({
   clips,
   calibration,
   report,
+  intensity = [],
+  duration = 0,
   busy,
   progress,
   onMarkIn,
@@ -25,6 +28,8 @@ export function FieldTools({
   clips: UserClip[];
   calibration: CourtCalibration | null;
   report: PhysicalReport | null;
+  intensity?: EffortPoint[];
+  duration?: number;
   busy: boolean;
   progress: number;
   onMarkIn: (which: "in" | "out") => void;
@@ -39,6 +44,7 @@ export function FieldTools({
   const [t0, setT0] = useState<number | null>(null);
   const [t1, setT1] = useState<number | null>(null);
   const ready = Boolean(calibration && calibration.corners.length === 4 && calibration.player);
+  const effort = effortSplit(intensity, duration);
 
   return (
     <div className="space-y-3">
@@ -70,6 +76,12 @@ export function FieldTools({
           <Stat label="Affidabilità" value={report ? `${Math.round(report.lock * 100)}` : "—"} unit="%" />
         </div>
         <p className="text-xs leading-relaxed text-mute">{report?.note ?? "I numeri compaiono solo dopo il calcolo sul video."}</p>
+        <p className="text-xs leading-relaxed text-sand">
+          {effort.firstHalf == null
+            ? effort.note
+            : `Prima metà ${effort.firstHalf.toFixed(2)} · seconda metà ${effort.secondHalf?.toFixed(2) ?? "—"}`}
+          {effort.drop != null ? ` · finale ${effort.drop > 0 ? "+" : ""}${Math.round(effort.drop * 100)}%` : ""}
+        </p>
       </section>
 
       <section className="surface space-y-3 p-4">

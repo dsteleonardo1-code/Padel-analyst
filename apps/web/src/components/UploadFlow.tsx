@@ -106,6 +106,17 @@ export function UploadFlow() {
       const shots: Shot[] = [];
       const groups = new Map<number, typeof analysis.shots>();
       for (const draft of analysis.shots) groups.set(draft.rallyIndex, [...(groups.get(draft.rallyIndex) ?? []), draft]);
+      const opponents = new Map<string, string>();
+      const opponentId = (trackId: number | null) => {
+        const key = trackId == null ? "unknown" : String(trackId);
+        const known = opponents.get(key);
+        if (known) return known;
+        if (opponents.size >= 2) return [...opponents.values()][0];
+        const id = opponents.size === 0 ? oppId : uid("p");
+        if (opponents.size === 1) upsertPlayer({ ...player, id, name: "Secondo avversario", side: null });
+        opponents.set(key, id);
+        return id;
+      };
       for (const [index, group] of groups) {
         const rallyId = `${matchId}-r${index + 1}`;
         group.forEach((draft) => {
@@ -113,7 +124,7 @@ export function UploadFlow() {
             id: `${matchId}-s${shots.length + 1}`,
             rallyId,
             matchId,
-            playerId: draft.who === "mate" ? mateId : draft.who === "opponent" ? oppId : playerId,
+            playerId: draft.who === "mate" ? mateId : draft.who === "opponent" ? opponentId(draft.trackId) : playerId,
             team: draft.team,
             tImpact: draft.tImpact,
             type: draft.type,

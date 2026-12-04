@@ -25,6 +25,7 @@ export interface BrowserShotDraft {
   errorCause: ErrorCause | null;
   team: 1 | 2;
   who: "self" | "mate" | "opponent" | "unknown";
+  trackId: number | null;
   situation: "baseline";
   confidence: number;
   serveNumber: 1 | 2 | null;
@@ -322,6 +323,7 @@ export async function analyzeVideoElement(options: {
         errorCause: call?.errorCause ?? null,
         team: who === "opponent" ? 2 : 1,
         who,
+        trackId: idByImpact.get(impact.t) ?? null,
         situation: "baseline",
         confidence: Math.min(guess.confidence, call?.confidence ?? guess.confidence, who === "unknown" ? 0.4 : 1),
         serveNumber: guess.type === "serve" ? 1 : null,

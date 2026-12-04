@@ -21,6 +21,7 @@ import { Banner, Button, ExampleMark, Fold, Select, SourceMark } from "../ui";
 import { AnalystBoard } from "./AnalystBoard";
 import { ClipRail } from "./ClipRail";
 import { CourtMap } from "./CourtMap";
+import { OverheadCourt } from "./OverheadCourt";
 import { PointBoard } from "./PointBoard";
 import { FieldTools } from "./FieldTools";
 import { HeatStrip } from "./HeatStrip";
@@ -453,7 +454,16 @@ export function ReportView({
       </Fold>
 
       <Fold title="Mappa">
-        <CourtMap sport={match.sport} shots={mine} selectedId={selected} />
+        <OverheadCourt
+          sport={match.sport}
+          shots={shots.filter((shot) => shot.matchId === match.id)}
+          focusId={focusId}
+          names={new Map(players.map((item) => [item.id, item.name]))}
+          time={clock}
+        />
+        <div className="mt-4">
+          <CourtMap sport={match.sport} shots={mine} selectedId={selected} />
+        </div>
       </Fold>
 
       {match.sport === "tennis" && (

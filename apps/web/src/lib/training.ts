@@ -22,6 +22,23 @@ function isError(outcome: string): boolean {
   return outcome === "unforced_error" || outcome === "forced_error";
 }
 
+export interface SessionMark {
+  id: string;
+  date: string;
+  shots: number;
+  inPct: number | null;
+  streak: number;
+}
+
+/** Later session minus earlier one. Null when either percentage is missing. */
+export function trainingProgress(sessions: SessionMark[]): { previous: SessionMark | null; latest: SessionMark | null; inDelta: number | null } {
+  const ordered = [...sessions].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
+  const latest = ordered[ordered.length - 1] ?? null;
+  const previous = ordered.length > 1 ? ordered[ordered.length - 2] : null;
+  const inDelta = latest?.inPct != null && previous?.inPct != null ? latest.inPct - previous.inPct : null;
+  return { previous, latest, inDelta };
+}
+
 /** Session numbers for a training video. No score, no sets. */
 export function trainingStats(shots: Array<{ outcome: string; type: string }>): TrainingSummary {
   const inShots = shots.filter((shot) => isIn(shot.outcome)).length;

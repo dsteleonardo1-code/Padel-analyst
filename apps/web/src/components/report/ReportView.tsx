@@ -15,7 +15,7 @@ import { encodeShare } from "@/lib/share";
 import { isError, pairStats, playerShots, quarters, serveStats, summarize } from "@/lib/stats";
 import type { CourtCalibration, CourtZone, ErrorCause, ErrorReason, IntensityStrip, Match, PhysicalReport, Player, PointPhase, Rally, SessionKind, Shot, ShotOutcome, ShotType, UserClip } from "@/lib/types";
 import { pointLines } from "@/lib/pointStats";
-import { trainingStats } from "@/lib/training";
+import { trainingProgress, trainingStats, type SessionMark } from "@/lib/training";
 import { ScoreTrio } from "../ScoreTrio";
 import { Banner, Button, ExampleMark, Fold, Select, SourceMark } from "../ui";
 import { AnalystBoard } from "./AnalystBoard";
@@ -119,6 +119,16 @@ export function ReportView({
   });
   const rallyList = rallies.filter((rally) => rally.matchId === match.id).sort((a, b) => a.number - b.number);
   const points = useMemo(() => pointLines(shots, rallies, focusId, match.id), [shots, rallies, focusId, match.id]);
+  const sessions = useMemo(() => {
+    const earlier = history
+      .filter((item) => item.sessionKind === "training" && item.focusPlayerId === focusId && item.id !== match.id)
+      .map((item) => {
+        const stats = trainingStats(playerShots(shots, focusId, item.id).map((shot) => ({ outcome: shot.outcome, type: shot.type })));
+        return { id: item.id, date: item.date, shots: stats.shots, inPct: stats.inPct, streak: stats.streak };
+      });
+    const current = trainingStats(mine.map((shot) => ({ outcome: shot.outcome, type: shot.type })));
+    return [...earlier, { id: match.id, date: match.date, shots: current.shots, inPct: current.inPct, streak: current.streak }];
+  }, [history, shots, focusId, match.id, match.date, mine]);
 
   function onFrameTap(point: { x: number; y: number }) {
     if (tapMode === "corners") {
@@ -330,7 +340,7 @@ export function ReportView({
           </div>
         </div>
         <ScoreTrio unforced={summary.unforced} forced={summary.forced} winners={summary.winners} />
-        {match.sessionKind === "training" && <TrainingPanel shots={mine} />}
+        {match.sessionKind === "training" && <TrainingPanel shots={mine} sessions={sessions} />}
         {match.sessionKind !== "training" && <PointBoard lines={points} onJump={jump} />}
         <SeiTu
           shots={mine}
@@ -866,8 +876,9 @@ function EditSheet({
   );
 }
 
-function TrainingPanel({ shots }: { shots: Shot[] }) {
+function TrainingPanel({ shots, sessions }: { shots: Shot[]; sessions: SessionMark[] }) {
   const stats = trainingStats(shots.map((shot) => ({ outcome: shot.outcome, type: shot.type })));
+  const progress = trainingProgress(sessions);
   const errors = stats.byType.filter((row) => row.errors > 0);
   return (
     <section className="space-y-2 rounded-3xl bg-white/5 px-4 py-3" data-testid="allenamento">
@@ -877,6 +888,12 @@ function TrainingPanel({ shots }: { shots: Shot[] }) {
         {stats.inPct == null ? "" : ` · ${Math.round(stats.inPct * 100)}% dentro`}
         {` · serie ${stats.streak}`}
       </p>
+      {progress.previous && (
+        <p className="text-sm text-mute">
+          Rispetto a {progress.previous.date}
+          {progress.inDelta == null ? ": la percentuale dentro non è confrontabile." : `: dentro ${progress.inDelta >= 0 ? "+" : ""}${Math.round(progress.inDelta * 100)} punti.`}
+        </p>
+      )}
       {errors.length > 0 && (
         <ul className="text-sm text-mute">
           {errors.map((row) => (
